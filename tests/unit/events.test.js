@@ -294,9 +294,9 @@ describe('events.js — sincronía de la Fase 2 con index.html', () => {
 // v_cta_exposure lleva una tabla "CTA → sección" escrita a mano en SQL. Si se
 // añade un CTA y se olvida ahí, la vista simplemente no lo lista y su tasa
 // desaparece del reporte sin ningún error.
-describe('events.js — sincronía con la migración 0011', () => {
+describe('events.js — sincronía con la migración 0016', () => {
   const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
-  const SQL = readFileSync(`${RAIZ}supabase/migrations/0011_site_events_funnel.sql`, 'utf8');
+  const SQL = readFileSync(`${RAIZ}supabase/migrations/0016_y2k_landing_events.sql`, 'utf8');
   const mapa = [...SQL.matchAll(/\('([a-z-]+)',\s*(null|'[a-z-]+'),\s*(?:true|false)\)/g)]
     .map((m) => ({ cta: m[1], seccion: m[2] === 'null' ? null : m[2].slice(1, -1) }));
 

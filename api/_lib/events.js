@@ -18,8 +18,8 @@
 
 /** Un id por PUNTO de conversión (no por botón lógico): dónde está importa. */
 export const CTA_IDS = [
-  'nav', 'hero', 'servicios-bottom', 'contacto-card', 'contacto-form',
-  'contacto-tel', 'cta-final', 'footer-tel', 'floating', 'lightbox',
+  'nav', 'hero', 'contacto-card', 'contacto-form',
+  'contacto-tel', 'footer-tel', 'floating', 'lightbox',
   'trabajos-bottom',
 ];
 
@@ -29,11 +29,11 @@ export const CTA_KINDS = ['whatsapp', 'tel', 'form'];
 
 /**
  * Secciones que analytics.js reporta al hacerse visibles. `top` (el hero) no
- * está: es lo primero que se ve, así que equivaldría a page_view. Las que no
- * llevan id en el HTML (CTA final, footer) se marcan con data-section.
+ * está: es lo primero que se ve, así que equivaldría a page_view. La que no
+ * lleva id en el HTML (footer) se marca con data-section.
  */
 export const SECTIONS = [
-  'crear', 'trabajos', 'estudio', 'proceso', 'servicios', 'acabados', 'faqs', 'contacto', 'cta-final', 'footer',
+  'servicios', 'trabajos', 'estudio', 'nosotros', 'proceso', 'acabados', 'faqs', 'contacto', 'footer',
 ];
 
 /**

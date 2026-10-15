@@ -7,10 +7,12 @@ Datos de la entidad:
 - Sitio: https://www.grafik.mx/
 - Ubicación y zona de servicio: Ciudad de México y área metropolitana; entrega a domicilio o recogida del pedido
 - Contacto: WhatsApp https://wa.me/525539014600 · Teléfono +52 55 3901 4600
-- Última actualización: 2026-10-05
+- Última actualización: 2026-10-14
 - Documento extendido: https://www.grafik.mx/llms-full.txt
 
 ## Servicios
+
+En la landing, los 11 servicios se agrupan en cinco familias: impresión gran formato; papelería impresa; boletos y brazaletes; artículos promocionales; y soluciones especiales.
 - [Lonas](https://www.grafik.mx/#servicios): Lona Front, Mate, Mesh y más; diferentes medidas.
 - [Flyers y volantes](https://www.grafik.mx/#servicios): 1/4 carta, 1/2 carta y carta completa en papel Couché o Bond.
 - [Pósters](https://www.grafik.mx/#servicios): 8 ctas, 4 ctas y Doble carta en Bond o Couché.
