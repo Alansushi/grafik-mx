@@ -735,7 +735,7 @@ function construirMensajeWhatsApp({ data, garment, variant, technique, breakdown
   const isBlanket = garment.render_type === 'blanket';
   const liga = `${location.origin}/estudio/pedido/?t=${data.public_token}`;
   const lineas = [
-    `Hola, acabo de armar un pedido en el configurador. Folio ${data.short_code}.`,
+    `Hola GRAFIK, quiero cotizar mi pedido. (Ref. ${data.short_code})`,
     '',
     `${isBracelet || isBlanket ? 'Producto' : 'Prenda'}: ${garment.name}`,
     `${isBlanket ? 'Material' : 'Color'}: ${variant?.color_name ?? ''}`,

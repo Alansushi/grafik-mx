@@ -312,6 +312,9 @@ test.describe('flujo del configurador', () => {
     // Al volver al Estudio, el pedido guardado debe ofrecer el mismo mensaje
     // preparado para abrir WhatsApp manualmente si se cerró la pestaña.
     await expect(page.getByRole('link', { name: /abrir whatsapp/i })).toHaveAttribute('href', url);
+    await page.getByRole('link', { name: /abrir whatsapp/i }).evaluate((el) => el.addEventListener('click', (event) => event.preventDefault()));
+    await page.getByRole('link', { name: /abrir whatsapp/i }).click();
+    await expect(page.getByRole('link', { name: /abrir whatsapp/i })).toHaveAttribute('href', url);
   });
 
   test('F9b. si el navegador bloquea la pestaña, redirige a WhatsApp tras guardar', async ({ page }) => {
@@ -351,6 +354,7 @@ test.describe('flujo del configurador', () => {
     await expect(page).toHaveURL(/^https:\/\/wa\.me\/525539014600\?text=/);
     expect(pedidos).toBe(1);
     const message = new URL(page.url()).searchParams.get('text');
+    expect(message.split('\n')[0]).toBe('Hola GRAFIK, quiero cotizar mi pedido. (Ref. GK-7A3F1C)');
     expect(message).toContain('GK-7A3F1C');
     expect(message).toContain('Frazada personalizada');
   });

@@ -180,11 +180,15 @@
       thumb.removeAttribute('data-src');
     });
   });
-  document.getElementById('catalog-help')?.addEventListener('click', (event) => {
-    const folio = `GW-${Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => b.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
-    event.currentTarget.href = `https://wa.me/525539014600?text=${encodeURIComponent(`Hola GRAFIK, necesito ayuda con los catálogos. Mi folio es ${folio}.`)}`;
-    track('catalog_help_click', { folio });
-  });
+  const catalogHelp = document.getElementById('catalog-help');
+  const helpFolio = `GW-${Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => b.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+  if (catalogHelp) catalogHelp.href = `https://wa.me/525539014600?text=${encodeURIComponent(`Hola GRAFIK, necesito ayuda con los catálogos. (Ref. ${helpFolio.slice(0, 9)})`)}`;
+  const openCatalogHelp = (event) => {
+    if (event.type === 'auxclick' && event.button !== 1) return;
+    track('catalog_help_click', { folio: helpFolio });
+  };
+  catalogHelp?.addEventListener('click', openCatalogHelp);
+  catalogHelp?.addEventListener('auxclick', openCatalogHelp);
 
   function newDraft() {
     draft = { key: crypto.randomUUID(), startedEmail: null };
@@ -233,7 +237,15 @@
   function openQuote() {
     renderCart();
     if (saved && draft.folio && draft.waHref) {
-      status.textContent = `Solicitud guardada con folio ${draft.folio}. El equipo podrá consultar tu selección.`;
+      const oldUrl = new URL(draft.waHref);
+      const oldMessage = oldUrl.searchParams.get('text') || '';
+      if (oldMessage.includes(draft.folio)) {
+        const updatedUrl = new URL('https://wa.me/525539014600');
+        updatedUrl.searchParams.set('text', oldMessage.replaceAll(draft.folio, draft.folio.slice(0, 9)));
+        draft.waHref = updatedUrl.toString();
+        saveDraft();
+      }
+      status.textContent = `Solicitud guardada. Ref. ${draft.folio.slice(0, 9)}. El equipo podrá consultar tu selección.`;
       document.getElementById('catalog-whatsapp').href = draft.waHref;
       savedActions.hidden = false;
     }
@@ -268,12 +280,12 @@
       if (!result.completed || !result.folio) throw new Error('SAVE_FAILED');
       saved = true;
       const summary = body.items.map((item) => `${item.name} (${item.sku}, p. ${item.page}) × ${item.quantity}`).join('\n');
-      const message = `Hola GRAFIK, guardé la solicitud ${result.folio}.\n${summary}\nUso: ${body.intendedUse}\nPersonalización: ${body.personalization || 'por definir'}\nFecha requerida: ${body.requiredDate}`;
+      const message = `Hola GRAFIK, quiero cotizar estos artículos.\n${summary}\nUso: ${body.intendedUse}\nPersonalización: ${body.personalization || 'por definir'}\nFecha requerida: ${body.requiredDate}\nRef. ${result.folio.slice(0, 9)}`;
       const wa = document.getElementById('catalog-whatsapp');
       wa.href = `https://wa.me/525539014600?text=${encodeURIComponent(message)}`;
       draft = { ...draft, completed: true, folio: result.folio, waHref: wa.href };
       saveDraft();
-      status.textContent = `Solicitud guardada con folio ${result.folio}. El equipo podrá consultar tu selección.`;
+      status.textContent = `Solicitud guardada. Ref. ${result.folio.slice(0, 9)}. El equipo podrá consultar tu selección.`;
       savedActions.hidden = false;
       track('catalog_quote', { step: 'saved' });
     } catch {

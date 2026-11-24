@@ -25,6 +25,19 @@
   'use strict';
   if (window.grafikTrack) return;
 
+  // Los enlaces HTML existen antes de cualquier clic, incluso si el visitante
+  // desactivó la medición. React ya prepara sus propios enlaces de la landing.
+  document.querySelectorAll('a[href^="https://wa.me/"]').forEach((link) => {
+    if (link.id === 'catalog-help' || link.hasAttribute('data-catalog-whatsapp') ||
+        link.hasAttribute('data-studio-whatsapp')) return;
+    const url = new URL(link.href);
+    const message = url.searchParams.get('text') || '';
+    if (/\b(?:GW|GQ|GK)-[0-9A-F]{6,32}\b/.test(message) || !window.crypto?.randomUUID) return;
+    const ref = `GW-${window.crypto.randomUUID().replace(/-/g, '').slice(0, 6).toUpperCase()}`;
+    url.searchParams.set('text', `${message || 'Hola GRAFIK, quiero cotizar.'} (Ref. ${ref})`);
+    link.href = url.toString();
+  });
+
   const noop = function () {};
   const cfg = window.grafikAnalyticsConfig || {};
   const ENDPOINT = cfg.endpoint || '/api/track';
@@ -160,11 +173,17 @@
     if (!window.crypto?.randomUUID) return undefined;
     const url = new URL(el.href);
     const current = url.searchParams.get('text') || '';
-    const existing = current.match(/\bGW-[0-9A-F]{32}\b/)?.[0];
+    const stored = el.dataset.waFolio;
+    const existing = stored && current.includes(stored.slice(0, 9)) ? stored : current.match(/\bGW-[0-9A-F]{32}\b/)?.[0];
     if (existing) return existing;
-    const folio = 'GW-' + window.crypto.randomUUID().replace(/-/g, '').toUpperCase();
-    url.searchParams.set('text', `${current || 'Hola GRAFIK, quiero cotizar.'}\nFolio ${folio}`);
-    el.href = url.toString();
+    const visible = current.match(/\bGW-([0-9A-F]{6})(?![0-9A-F])/)?.[1];
+    const random = window.crypto.randomUUID().replace(/-/g, '').toUpperCase();
+    const folio = 'GW-' + (visible ? visible + random.slice(0, 26) : random);
+    if (!visible) {
+      url.searchParams.set('text', `${current || 'Hola GRAFIK, quiero cotizar.'} (Ref. ${folio.slice(0, 9)})`);
+      el.href = url.toString();
+    }
+    el.dataset.waFolio = folio;
     return folio;
   }
 
@@ -213,8 +232,17 @@
       track('catalog_promo_click', { placement: catalogPromo.dataset.catalogPlacement });
     }
 
+    const studioWa = t.closest('a[data-studio-whatsapp]');
+    if (studioWa) {
+      const message = new URL(studioWa.href).searchParams.get('text') || '';
+      const shortCode = message.match(/\bGK-[0-9A-F]{6}\b/)?.[0];
+      if (shortCode && !repeated('studio-wa:' + shortCode)) track('studio_whatsapp_click', { short_code: shortCode });
+      return;
+    }
+
     const directWa = t.closest('a[href^="https://wa.me/"]');
-    if (directWa && !directWa.hasAttribute('data-catalog-whatsapp')) {
+    if (directWa && !directWa.hasAttribute('data-catalog-whatsapp') &&
+        !directWa.hasAttribute('data-studio-whatsapp') && directWa.id !== 'catalog-help') {
       const folio = ensureWhatsappFolio(directWa);
       if (folio && !repeated('direct-wa:' + folio)) track('direct_whatsapp_click', { folio });
     }
