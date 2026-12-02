@@ -114,6 +114,18 @@ describe('api/track.js', () => {
     });
   });
 
+  it('3b. tráfico de prueba (utm_source codex_qa o campaña qa_*) → 204 sin tocar la red', async () => {
+    for (const ctx of [{ utm_source: 'codex_qa' }, { utm_campaign: 'qa_auditoria_2026_12' }]) {
+      const res = await correr({ body: { ...LOTE, ctx: { ...LOTE.ctx, ...ctx } } });
+      expect(res.statusCode).toBe(204);
+    }
+    expect(inserciones()).toHaveLength(0);
+    expect(limitadores()).toHaveLength(0);
+    const real = await correr({ body: { ...LOTE, ctx: { ...LOTE.ctx, utm_source: 'chatgpt.com' } } });
+    expect(real.statusCode).toBe(204);
+    expect(inserciones()).toHaveLength(1);
+  });
+
   it('4. PRIVACIDAD: la IP no aparece en ninguna escritura (ni cruda ni en el bucket)', async () => {
     await correr({ body: LOTE });
     for (const c of llamadas) {

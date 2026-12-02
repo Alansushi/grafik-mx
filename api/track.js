@@ -24,7 +24,7 @@ import { json, requireMethod, readJsonBody, clientIp } from './_lib/http.js';
 import { buildPostgrestUrl, sbHeaders } from './_lib/supabase.js';
 import { logError } from './_lib/log.js';
 import {
-  validateBatch, cleanGeo, parseAllowedHosts, requestHostname, isBotUserAgent,
+  validateBatch, cleanGeo, parseAllowedHosts, requestHostname, isBotUserAgent, isTestTraffic,
 } from './_lib/events.js';
 
 // Un visitante activo manda un lote cada pocos segundos como mucho (cola de
@@ -66,6 +66,8 @@ export default async function handler(req, res) {
   const lote = validateBatch(body);
   if (!lote.ok) return json(res, 400, { error: lote.error });
   if (lote.rows.length === 0) return json(res, 400, { error: 'NO_VALID_EVENTS' });
+  // Pruebas del equipo y de agentes (utm_source `codex_qa`, campañas `qa_*`): no cuentan como visitas.
+  if (isTestTraffic(lote.rows[0])) return res.status(204).end();
 
   const geo = cleanGeo(req.headers['x-vercel-ip-country'], req.headers['x-vercel-ip-country-region']);
   const rows = lote.rows.map((row) => ({ ...row, ...geo }));

@@ -239,6 +239,15 @@ export function requestHostname(headers = {}) {
 
 const BOT_RE = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|prerender|preview|monitor|uptime|curl|wget|python-requests|node-fetch|undici|axios|go-http/i;
 
+/**
+ * Tráfico de prueba del equipo o de agentes: campaña `qa_*` / `qa-*` o fuente `qa` / `codex_qa`.
+ * Se descarta en el servidor como los bots (higiene de datos, no seguridad). Recibe el contexto
+ * ya limpio (`cleanCtx`), así que solo ve valores que pasaron la validación de UTM.
+ */
+export function isTestTraffic(ctx) {
+  return /^(codex_)?qa$/i.test(ctx?.utm_source ?? '') || /^qa[_-]/i.test(ctx?.utm_campaign ?? '');
+}
+
 /** Un navegador real siempre manda User-Agent: su ausencia ya es señal de script. */
 export function isBotUserAgent(ua) {
   return !ua || BOT_RE.test(String(ua));

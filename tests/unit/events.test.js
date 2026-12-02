@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   CTA_IDS, SECTIONS, EVENT_NAMES, STUDIO_ERROR_WHERE, STUDIO_FALLBACK_WHERE, MAX_EVENTS, validateBatch, cleanGeo, parseAllowedHosts,
-  requestHostname, isBotUserAgent,
+  requestHostname, isBotUserAgent, isTestTraffic,
 } from '../../api/_lib/events.js';
 
 const SID = 'a1b2c3d4e5f6';
@@ -523,5 +523,12 @@ describe('eventos de catálogos', () => {
       {name:'catalog_page',props:{catalog:'navidad-2026',page:56}},
     ]});
     expect(result.dropped).toBe(1);
+  });
+});
+
+describe('tráfico de prueba', () => {
+  it('18. reconoce fuentes y campañas de QA, y no confunde campañas reales', () => {
+    for (const ctx of [{ utm_source: 'codex_qa' }, { utm_source: 'QA' }, { utm_campaign: 'qa_auditoria_2026_12' }, { utm_campaign: 'QA-revision' }]) expect(isTestTraffic(ctx)).toBe(true);
+    for (const ctx of [{ utm_source: 'chatgpt.com' }, { utm_source: 'qatar' }, { utm_campaign: 'qatar_promo' }, { utm_campaign: 'navidad-2026' }, {}, null, undefined]) expect(isTestTraffic(ctx)).toBe(false);
   });
 });
