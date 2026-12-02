@@ -50,6 +50,11 @@
     local.get('grafik_notrack') === '1';
   if (optedOut) { window.grafikTrack = noop; return; }
 
+  // Navegadores automatizados (Playwright, Selenium) y campañas de QA no se miden. Las pruebas propias
+  // fuerzan el envío con `grafikAnalyticsConfig.force`. El servidor descarta igual lo que llegue de QA.
+  const qaTraffic = /^(codex_)?qa$/i.test(params.get('utm_source') || '') || /^qa[_-]/i.test(params.get('utm_campaign') || '');
+  if (cfg.force !== true && (navigator.webdriver === true || qaTraffic)) { window.grafikTrack = noop; return; }
+
   // Fuera de grafik.mx (localhost, previews) no se manda nada, salvo que una
   // prueba lo fuerce. El servidor también filtra por host; esto evita ruido.
   const canSend = cfg.force === true || /(^|\.)grafik\.mx$/.test(location.hostname);
