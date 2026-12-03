@@ -555,12 +555,24 @@
       tagline: "Imprenta y Publicidad",
       whatsapp: "525539014600",
       tel: "5539014600",
-      waMsg: "Hola GRAFIK, quiero cotizar."
+      waMsg: "Hola GRAFIK, quiero cotizar.",
+      waMsgChatGPT: "Hola GRAFIK, vi su sitio en ChatGPT y quiero cotizar."
+    };
+
+    // Visita que llega desde ChatGPT (utm_source=chatgpt.com). Se lee de la URL y,
+    // si ya se guardó, del contexto de sesión; funciona aunque la analítica esté
+    // desactivada y no envía nada a ningún lado.
+    const fromChatGPT = () => {
+      try {
+        const fromUrl = new URLSearchParams(location.search).get('utm_source');
+        const saved = JSON.parse(sessionStorage.getItem('grafik_ctx') || '{}').utm_source;
+        return String(fromUrl || saved || '').toLowerCase() === 'chatgpt.com';
+      } catch { return false; }
     };
 
     const waLink = (msg, direct = true) => {
       const folio = direct ? `GW-${crypto.randomUUID().replace(/-/g, '').toUpperCase()}` : null;
-      const text = `${msg || CONFIG.waMsg}${folio ? ` (Ref. ${folio.slice(0, 9)})` : ''}`;
+      const text = `${msg || (fromChatGPT() ? CONFIG.waMsgChatGPT : CONFIG.waMsg)}${folio ? ` (Ref. ${folio.slice(0, 9)})` : ''}`;
       return `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(text)}`;
     };
     const quoteAttribution = () => {
@@ -1391,14 +1403,16 @@
       React.useEffect(() => {
         try { if (sessionStorage.getItem(WA_BUBBLE_KEY)) return; } catch (e) {}
         // Aparece a los 4 s y se retira sola a los ~10 s (no tapar botones/texto, sobre todo en móvil).
+        // Las visitas móviles desde ChatGPT duran unos 7 s: ahí aparece a 1.5 s y dura 9 s.
+        const early = fromChatGPT() && window.matchMedia('(max-width: 640px)').matches;
         let hide;
         const t = setTimeout(() => {
           setBubble(true);
           hide = setTimeout(() => {
             setBubble(false);
             try { sessionStorage.setItem(WA_BUBBLE_KEY, "1"); } catch (err) {}
-          }, 6000);
-        }, 4000);
+          }, early ? 9000 : 6000);
+        }, early ? 1500 : 4000);
         return () => { clearTimeout(t); clearTimeout(hide); };
       }, []);
       const closeBubble = (e) => {

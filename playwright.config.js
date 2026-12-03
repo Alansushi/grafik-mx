@@ -125,6 +125,16 @@ export default defineConfig({
       testMatch: /[\\/]landing-estudio\.spec\.js$/,
       use: { ...devices['iPhone 14'], baseURL: `http://127.0.0.1:${LOCAL_PORT}` },
     },
+    {
+      name: 'chatgpt-desktop',
+      testMatch: /[\\/]chatgpt-visit\.spec\.js$/,
+      use: { ...devices['Desktop Chrome'], baseURL: `http://127.0.0.1:${LOCAL_PORT}` },
+    },
+    {
+      name: 'chatgpt-mobile',
+      testMatch: /[\\/]chatgpt-visit\.spec\.js$/,
+      use: { ...devices['iPhone 14'], baseURL: `http://127.0.0.1:${LOCAL_PORT}` },
+    },
     ...(LIVE_BASE_URL
       ? [
           {
