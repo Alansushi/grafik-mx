@@ -1,10 +1,12 @@
 -- Embudo de catálogos. Las sesiones expuestas son el denominador por ubicación.
 -- Una sesión puede aparecer en nav y hero-block si vio ambos enlaces.
 -- Clic en WhatsApp es una acción opcional, no confirma una conversación.
+-- La ubicación «directo» agrupa sesiones que abrieron un catálogo sin ver la
+-- promoción; ahí exposed_sessions cuenta esas sesiones. Excluye sesiones de QA.
 select week, placement, catalog, source, campaign, device,
        exposed_sessions, clicked_sessions, opened_sessions, selected_sessions,
        saved_sessions, contacted_sessions, quoted_sessions, won_sessions,
-       amount_collected,
+       amount_collected, whatsapp_sessions,
        round(100.0 * saved_sessions / nullif(exposed_sessions, 0), 1) as pct_expuesta_a_solicitud
 from public.v_catalog_funnel
 order by week desc, placement, catalog, exposed_sessions desc;
