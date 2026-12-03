@@ -53,3 +53,13 @@ La meta es una tasa de clic de al menos **25 %**, o una explicación documentada
 - Las visitas móviles son cortas (mediana de unos 7 segundos) y ChatGPT sólo envía `utm_source=chatgpt.com`, sin `utm_medium` ni referente.
 - Con menos de 30 sesiones por mes un solo caso mueve varios puntos: reportar siempre el conteo junto al porcentaje.
 
+## Corte A3 de las pruebas internas
+
+La migración `20261203180000_is_test_flags.sql` (aplicada el 3 de diciembre de 2026) agrega `is_test` a `quote_intents`, `orders`, `sales_opportunities` y `site_events`. Una solicitud es de prueba si su correo es de `orkestalo.com`, `ejemplo.mx` o `example.com`, está en `public.test_contacts`, su nombre empieza con «Prueba» o «Test», o llegó con `utm_source` `qa`/`codex_qa`. Los pedidos y las oportunidades heredan la marca de su solicitud, pedido o cliente. Los eventos de las sesiones que guardaron una solicitud de prueba y los de campañas de QA también quedan marcados.
+
+- **Línea base antes de marcar:** 0 filas marcadas y 7 de 9 recordatorios enviados a correos del equipo.
+- **Estado al aplicar:** 9 de 12 solicitudes, 4 de 4 pedidos y 9 de 25 oportunidades marcadas. Los 7 recordatorios históricos a pruebas se conservan como registro.
+- `public.test_contacts` guarda las direcciones personales del equipo y se llena a mano (`insert`); no vive en el repositorio. Después de agregar direcciones, ejecutar `select * from public.refresh_test_flags();` (sólo marca, nunca desmarca).
+- Los recordatorios (`claim_quote_reminders`) y las alertas del equipo no se envían a filas de prueba. La confirmación sí, para poder probar el flujo.
+- Las vistas `v_*` del panel no se modificaron. Los reportes y consultas deben filtrar con `not is_test` (en `site_events`, `quote_intents`, `orders` y `sales_opportunities`).
+

@@ -80,7 +80,7 @@ export default async function handler(req, res) {
     });
     if (!rate.ok || !(await rate.json())) return json(res, 429, { error: 'RATE_LIMITED' });
 
-    const url = buildPostgrestUrl(base, 'quote_intents', { select: 'id,client_key,folio,status,channel,email,name,phone,items,intended_use,personalization,required_date,buyer_type,return_catalog,return_page,unsubscribed_at,unsubscribe_token,return_token,utm_source,utm_medium,utm_campaign,referrer_host', eq: { client_key: key }, limit: 1 });
+    const url = buildPostgrestUrl(base, 'quote_intents', { select: 'id,client_key,folio,status,channel,is_test,email,name,phone,items,intended_use,personalization,required_date,buyer_type,return_catalog,return_page,unsubscribed_at,unsubscribe_token,return_token,utm_source,utm_medium,utm_campaign,referrer_host', eq: { client_key: key }, limit: 1 });
     const existingRes = await fetch(url, { headers });
     if (!existingRes.ok) throw new Error('intent lookup failed');
     const existing = (await existingRes.json())[0];

@@ -46,4 +46,24 @@ describe('alerta de catálogo', () => {
       expect(calls.find(c=>c.url.includes('/quote_email_log') && c.body?.kind).body.kind).toBe('team_alert');
     } finally { stub.mockRestore(); process.env=old; }
   });
+  it('no envía alertas ni recordatorios de pruebas del equipo, pero sí la confirmación', async () => {
+    const old = { ...process.env };
+    Object.assign(process.env, { QUOTE_CAPTURE_ENABLED:'1', PRIVACY_CONTROLLER:'GRAFIK',
+      PRIVACY_ADDRESS:'CDMX', PRIVACY_EMAIL:'privacidad@grafik.mx', RESEND_API_KEY:'test', EMAIL_FROM:'info@grafik.mx' });
+    const calls=[];
+    const stub=vi.spyOn(globalThis,'fetch').mockImplementation(async (url,opts={})=>{
+      calls.push(String(url));
+      if (String(url).includes('/quote_email_log') && opts.method==='POST') return {ok:true,json:async()=>[{id:'log-1'}]};
+      if (String(url).includes('api.resend.com')) return {ok:true,json:async()=>({id:'resend-1'})};
+      if (String(url).includes('/quote_email_log') && opts.method==='PATCH') return {ok:true};
+      throw new Error('unexpected '+url);
+    });
+    const prueba = { ...intent, is_test:true, email:'equipo@orkestalo.com' };
+    try {
+      expect(await sendQuoteEmail('https://sb.test','key',prueba,'team_alert')).toBe(false);
+      expect(await sendQuoteEmail('https://sb.test','key',{ ...prueba, status:'started' },'reminder')).toBe(false);
+      expect(calls).toEqual([]);
+      expect(await sendQuoteEmail('https://sb.test','key',prueba,'confirmation')).toBe(true);
+    } finally { stub.mockRestore(); process.env=old; }
+  });
 });
