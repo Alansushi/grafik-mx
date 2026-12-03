@@ -163,6 +163,7 @@ async function saveDraft(draft) {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ key: draft.key, action: 'start', channel: 'estudio',
       name: draft.name, email: draft.email, phone: draft.phone,
+      analyticsSid: sessionStorage.getItem('grafik_sid'),
       marketingConsent: draft.marketingConsent,
       utmSource: ctx.utm_source, utmMedium: ctx.utm_medium,
       utmCampaign: ctx.utm_campaign, referrerHost: ctx.referrer_host,

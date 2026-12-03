@@ -126,6 +126,7 @@ const EVENTS = {
   // cerrada (¿suben PDF, AI, CDR?), nunca el nombre del archivo.
   studio_logo_rejected: { fields: { reason: enumOf(['type', 'size']), ext: enumOf(REJECTED_KINDS) }, required: ['reason'] },
   studio_sizes: { fields: { qty: QTY }, required: ['qty'] },
+  studio_price_view: { fields: {}, required: [] },
   studio_lowres: { fields: { level: enumOf(['warn', 'fail']), dpi: int(1, 2000) }, required: ['level'] },
   // `short_code` (folio GK-XXXXXX) es "sólo para mostrar, nunca sirve como
   // credencial" (spec §7.8): une este evento con su fila de `orders`.
@@ -237,6 +238,15 @@ export function requestHostname(headers = {}) {
 }
 
 const BOT_RE = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|prerender|preview|monitor|uptime|curl|wget|python-requests|node-fetch|undici|axios|go-http/i;
+
+/**
+ * Tráfico de prueba del equipo o de agentes: campaña `qa_*` / `qa-*` o fuente `qa` / `codex_qa`.
+ * Se descarta en el servidor como los bots (higiene de datos, no seguridad). Recibe el contexto
+ * ya limpio (`cleanCtx`), así que solo ve valores que pasaron la validación de UTM.
+ */
+export function isTestTraffic(ctx) {
+  return /^(codex_)?qa$/i.test(ctx?.utm_source ?? '') || /^qa[_-]/i.test(ctx?.utm_campaign ?? '');
+}
 
 /** Un navegador real siempre manda User-Agent: su ausencia ya es señal de script. */
 export function isBotUserAgent(ua) {

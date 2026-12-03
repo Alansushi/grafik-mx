@@ -86,6 +86,8 @@ test('Contacto agrupa servicios y conserva selección, captura y preselección',
   await form.locator('button[type="submit"]').click();
   await expect.poll(() => posts.some((p) => p.action === 'complete')).toBe(true);
   expect(posts.find((p) => p.action === 'complete').service).toBe('Pósters');
+  expect(posts.find((p) => p.action === 'complete').analyticsSid)
+    .toBe(await page.evaluate(() => sessionStorage.getItem('grafik_sid')));
   expect(decodeURIComponent(await page.evaluate(() => window.__wa))).toContain('Me interesa cotizar: Pósters.');
   const complete = posts.find((p) => p.action === 'complete');
   const expectedRef = `GQ-${complete.key.replaceAll('-', '').slice(0, 6).toUpperCase()}`;
@@ -144,6 +146,25 @@ test('Contacto conserva WhatsApp sin correo y guarda sólo con correo válido', 
   await form.locator('button[type="submit"]').click();
   await expect.poll(() => posts.some((p) => p.action === 'complete'), { timeout: 5000 }).toBe(true);
   expect(posts.every((p) => p.marketingConsent === false)).toBe(true);
+});
+
+test('Contacto puede guardar aun si sessionStorage está bloqueado', async ({ page }) => {
+  const posts = [];
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'sessionStorage', { configurable: true,
+      get() { throw new DOMException('storage blocked', 'SecurityError'); } });
+    window.open = () => null;
+  });
+  await page.route('**/api/quote-intent', (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { enabled: true } });
+    posts.push(route.request().postDataJSON());
+    return route.fulfill({ json: { saved: true } });
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const form = page.locator('form[data-track-form]');
+  await form.locator('[name="email"]').fill('ana@example.com');
+  await form.locator('button[type="submit"]').click();
+  await expect.poll(() => posts.some((p) => p.action === 'complete')).toBe(true);
 });
 
 test('Contacto muestra el consentimiento opcional y enlaza al aviso sin texto extenso', async ({ page, context }) => {
@@ -248,6 +269,7 @@ test('Estudio guarda contacto parcial y conserva la clave al editar el correo', 
   await page.locator('#es-access-email').fill('ana@');
   await page.locator('#es-access-email').blur();
   await expect.poll(() => posts.length).toBeGreaterThan(0);
+  expect(posts[0].analyticsSid).toBe(await page.evaluate(() => sessionStorage.getItem('grafik_sid')));
   await page.locator('#es-access-email').fill('ana@example.com');
   await page.locator('#es-access-email').blur();
   await expect.poll(() => posts.some((p) => p.email === 'ana@example.com')).toBe(true);

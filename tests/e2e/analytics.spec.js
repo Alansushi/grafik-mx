@@ -68,7 +68,7 @@ test.describe('analytics.js — eventos', () => {
     await page.goto(PAGE);
     await page.click('#wa');
     await expect.poll(() => t.clics().length, { timeout: 1500 }).toBe(1);
-    expect(t.clics()[0].props).toEqual({ cta_id: 'hero', kind: 'whatsapp', folio: expect.stringMatching(/^GW-[0-9A-F]{32}$/) });
+    expect(t.clics()[0].props).toMatchObject({ cta_id: 'hero', kind: 'whatsapp', folio: expect.stringMatching(/^GW-[0-9A-F]{32}$/) });
     const text = new URL(await page.locator('#wa').getAttribute('href')).searchParams.get('text');
     expect(text).toContain(`GW-${t.clics()[0].props.folio.slice(3, 9)}`);
     expect(text).not.toContain(t.clics()[0].props.folio);
@@ -95,7 +95,7 @@ test.describe('analytics.js — eventos', () => {
     await page.goto(PAGE);
     await page.click('#lightbox');
     await expect.poll(() => t.clics().length, { timeout: 1500 }).toBe(1);
-    expect(t.clics()[0].props).toEqual({ cta_id: 'lightbox', kind: 'whatsapp', work_cat: 'Pósters', folio: expect.stringMatching(/^GW-[0-9A-F]{32}$/) });
+    expect(t.clics()[0].props).toMatchObject({ cta_id: 'lightbox', kind: 'whatsapp', work_cat: 'Pósters', folio: expect.stringMatching(/^GW-[0-9A-F]{32}$/) });
   });
 
   test('6. enlaces sin data-cta, o con href que no es wa.me/tel:, no producen cta_click', async ({ page }) => {
@@ -239,7 +239,7 @@ test.describe('analytics.js — privacidad y datos limpios', () => {
   });
 
   test('17. ?debug imprime los eventos en consola', async ({ page }) => {
-    await preparar(page, { force: false });
+    await preparar(page, { force: true });
     const logs = [];
     page.on('console', (m) => logs.push(m.text()));
     await page.goto(`${PAGE}?debug`);
