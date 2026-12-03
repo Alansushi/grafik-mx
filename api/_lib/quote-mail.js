@@ -9,6 +9,8 @@ export async function sendQuoteEmail(base, serviceKey, intent, kind) {
   if (!intent || !['confirmation', 'reminder', 'team_alert'].includes(kind)) return false;
   if (kind !== 'team_alert' && (intent.unsubscribed_at || !intent.email)) return false;
   if (kind === 'reminder' && intent.status !== 'started') return false;
+  // Las pruebas del equipo reciben la confirmación (para probar el flujo), pero ni recordatorios ni alertas.
+  if (intent.is_test === true && kind !== 'confirmation') return false;
   if (['confirmation', 'team_alert'].includes(kind) && intent.status !== 'completed') return false;
 
   const headers = sbHeaders({ key: serviceKey, prefer: 'resolution=ignore-duplicates,return=representation' });
