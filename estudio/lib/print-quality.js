@@ -39,6 +39,13 @@ const CM_POR_PULGADA = 2.54;
 export const DPI_BUENO = 150;
 export const DPI_MINIMO = 100;
 
+/** Escala que alcanza la resolución recomendable sin cruzar el mínimo del editor. */
+export function suggestedScale({ scale, dpi, minScale }) {
+  if (![scale, dpi, minScale].every((n) => Number.isFinite(n) && n > 0)) return null;
+  const target = scale * dpi / DPI_BUENO;
+  return target >= minScale && target < scale ? target : null;
+}
+
 function exigirPositivo(valor, campo, detalles) {
   if (typeof valor !== 'number' || !Number.isFinite(valor) || valor <= 0) {
     throw new ValidationError(
@@ -125,7 +132,7 @@ export function printQuality(opts = {}) {
     heightCm,
     level,
     vector: false,
-    message: mensaje(level, dpiMostrado, widthCm, heightCm, naturalSize),
+    message: mensaje(level, dpiMostrado, widthCm, heightCm),
   };
 }
 
@@ -141,21 +148,12 @@ function redondear(n) {
 }
 
 /**
- * El mensaje dice SIEMPRE las dos salidas que tiene el cliente —achicar el
- * logo o mandar un archivo más grande— con el número concreto de píxeles que
- * necesitaría. Un aviso que sólo dice "resolución baja" deja al cliente sin
- * saber qué hacer, y lo más probable es que siga adelante igual.
+ * El mensaje conserva el tamaño y los dpi, y da dos acciones comprensibles.
  */
-function mensaje(level, dpi, widthCm, heightCm, naturalSize) {
+function mensaje(level, dpi, widthCm, heightCm) {
   const medidas = `${redondear(widthCm)} × ${redondear(heightCm)} cm`;
   if (level === 'ok') {
     return `Se imprimirá a ${medidas} · ${dpi} dpi. Resolución suficiente.`;
   }
-  const necesarios = pixelesNecesarios(widthCm, DPI_BUENO);
-  const base =
-    `A ${medidas} tu archivo queda en ${dpi} dpi ` +
-    `(tiene ${naturalSize.width} px de ancho; para ese tamaño harían falta ~${necesarios} px).`;
-  return level === 'fail'
-    ? `${base} Así se va a ver pixeleado en la prenda. Hazlo más pequeño o mándanos el logo en mayor resolución o en vectores.`
-    : `${base} Se puede imprimir, pero pierde definición. Si lo tienes en mayor resolución o en vectores, mejor.`;
+  return `A ${medidas} (${dpi} dpi), el logo puede verse pixelado. Prueba reducir tamaño o cambiar archivo por uno de mayor resolución o vectorial.`;
 }

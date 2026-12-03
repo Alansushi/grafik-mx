@@ -227,6 +227,33 @@ test.describe('estudio — señales de fricción', () => {
     t.validarContraServidor();
   });
 
+  test('E5b. un logo de ~15 dpi recomienda otro archivo; a ~79 dpi puede reducirse', async ({ page }) => {
+    await preparar(page);
+    await abrir(page);
+    await subirLogo(page);
+    await expect(page.locator('[data-dpi-level="fail"]')).toContainText('pixelado');
+    await expect(page.getByRole('button', { name: 'Reducir tamaño' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Cambiar archivo' })).toBeVisible();
+    const base64 = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1000; canvas.height = 400;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#d02b34'; ctx.fillRect(100, 100, 800, 200);
+      return canvas.toDataURL('image/png').split(',')[1];
+    });
+    await page.locator('input[type="file"]').first().setInputFiles({
+      name: 'logo-amplio.png', mimeType: 'image/png', buffer: Buffer.from(base64, 'base64'),
+    });
+    await esperarStageLibre(page);
+    await page.evaluate(() => {
+      const stage = window.__studio.stage;
+      stage.setTransform({ ...stage.getTransform(), scaleX: 0.32, scaleY: 0.32 });
+    });
+    await expect(page.getByRole('button', { name: 'Reducir tamaño' })).toBeVisible();
+    await page.getByRole('button', { name: 'Reducir tamaño' }).click();
+    await expect(page.locator('[data-dpi-level="ok"]')).toBeVisible();
+  });
+
   test('E6. archivos rechazados: formato y tamaño, con la extensión de una lista cerrada y nunca el nombre', async ({ page }) => {
     const t = await preparar(page);
     await abrir(page);

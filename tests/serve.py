@@ -15,6 +15,14 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
+        if self.path == "/_vercel/insights/script.js":
+            # Vercel sirve este script en producción; la suite hermética sólo
+            # necesita que el recurso cargue sin ruido de consola.
+            self.send_response(200)
+            self.send_header("Content-Type", "application/javascript")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         # El servidor hermético no monta Vercel Functions. El acceso opcional
         # está apagado en estos tests salvo donde Playwright falsea la API.
         if self.path == "/api/quote-intent":

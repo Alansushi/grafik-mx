@@ -190,7 +190,7 @@ test('Contacto muestra el consentimiento opcional y enlaza al aviso sin texto ex
   } finally { process.env = previous; }
 });
 
-test('Estudio exige nombre y correo antes de pedir el catálogo', async ({ page }) => {
+test('Estudio permite continuar vacío sin crear intento', async ({ page }) => {
   let catalogRequests = 0;
   const posts = [];
   await page.route('**/api/quote-intent', (route) => {
@@ -206,11 +206,58 @@ test('Estudio exige nombre y correo antes de pedir el catálogo', async ({ page 
   const gate = page.locator('#es-access');
   await expect(gate).toBeVisible({ timeout: 10000 });
   expect(catalogRequests).toBe(0);
-  await gate.locator('#es-access-name').fill('Ana García');
-  await gate.locator('#es-access-email').fill('ana@example.com');
   await gate.locator('button[type="submit"]').click();
   await expect.poll(() => catalogRequests, { timeout: 10000 }).toBe(1);
-  expect(posts).toHaveLength(1);
-  expect(posts[0]).toMatchObject({ action: 'start', channel: 'estudio', marketingConsent: false });
   await expect(gate).toBeHidden();
+  expect(posts).toHaveLength(0);
+  expect(JSON.parse(await page.evaluate(() => sessionStorage.getItem('grafik_studio_access'))).key).toBeTruthy();
+});
+
+test('Estudio muestra el acceso y permite entrar si falla la consulta de captura', async ({ page }) => {
+  await page.route('**/api/quote-intent', (route) => route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
+  await page.route('**/api/catalog', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(CATALOG_FIXTURE) }));
+  await page.goto('/estudio/');
+  await expect(page.locator('#es-access')).toBeVisible();
+  await page.locator('#es-access-form button').click();
+  await expect(page.locator('#es-access')).toBeHidden();
+});
+
+test('Estudio permite diseñar con contacto parcial y error de red', async ({ page }) => {
+  await page.route('**/api/quote-intent', (route) => route.request().method() === 'GET'
+    ? route.fulfill({ status: 200, contentType: 'application/json', body: '{"enabled":true}' })
+    : route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
+  await page.route('**/api/catalog', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(CATALOG_FIXTURE) }));
+  await page.goto('/estudio/');
+  await page.locator('#es-access-name').fill('A');
+  await page.locator('#es-access-form button').click();
+  await expect(page.locator('#es-access')).toBeHidden();
+  await expect(page.locator('#es-access-error')).toBeVisible();
+  expect(JSON.parse(await page.evaluate(() => sessionStorage.getItem('grafik_studio_access'))).pending).toBe(true);
+});
+
+test('Estudio guarda contacto parcial y conserva la clave al editar el correo', async ({ page }) => {
+  const posts = [];
+  await page.route('**/api/quote-intent', (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ status: 200, contentType: 'application/json', body: '{"enabled":true}' });
+    posts.push(JSON.parse(route.request().postData()));
+    return route.fulfill({ status: 200, contentType: 'application/json', body: '{"saved":true}' });
+  });
+  await page.route('**/api/catalog', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(CATALOG_FIXTURE) }));
+  await page.goto('/estudio/');
+  await page.locator('#es-access-name').fill('A');
+  await page.locator('#es-access-email').fill('ana@');
+  await page.locator('#es-access-email').blur();
+  await expect.poll(() => posts.length).toBeGreaterThan(0);
+  await page.locator('#es-access-email').fill('ana@example.com');
+  await page.locator('#es-access-email').blur();
+  await expect.poll(() => posts.some((p) => p.email === 'ana@example.com')).toBe(true);
+  await page.locator('#es-access-phone').fill('5512');
+  expect(new Set(posts.map((p) => p.key)).size).toBe(1);
+  await page.locator('#es-access-form button').click();
+  await expect(page.locator('#es-access')).toBeHidden();
+  await page.reload();
+  await expect(page.locator('#es-access')).toBeHidden();
+  await expect(page.locator('#es-customer-name')).toHaveValue('A');
+  await expect(page.locator('#es-customer-email')).toHaveValue('ana@example.com');
+  await expect(page.locator('#es-customer-phone')).toHaveValue('5512');
 });

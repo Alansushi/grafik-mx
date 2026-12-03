@@ -5,6 +5,7 @@ import { buildPostgrestUrl, sbHeaders } from './_lib/supabase.js';
 import { sendQuoteEmail } from './_lib/quote-mail.js';
 import { logError } from './_lib/log.js';
 import { captureEnabled } from './_lib/capture-config.js';
+import { isEmail, isMxPhone } from './_lib/validation.js';
 
 function authorized(received, expected) {
   if (!received || !expected) return false;
@@ -31,11 +32,12 @@ export default async function handler(req, res) {
     for (const row of claimed) {
       // El estado puede haber cambiado entre el reclamo en SQL y esta lectura.
       const freshRes = await fetch(buildPostgrestUrl(base, 'quote_intents', {
-        select: 'id,email,name,channel,status,items,unsubscribed_at,unsubscribe_token,return_token,return_catalog,return_page', eq: { id: row.id }, limit: 1,
+        select: 'id,email,name,phone,channel,status,items,unsubscribed_at,unsubscribe_token,return_token,return_catalog,return_page', eq: { id: row.id }, limit: 1,
       }), { headers });
       if (!freshRes.ok) throw new Error(`read intent ${freshRes.status}`);
       const [fresh] = await freshRes.json();
-      if (fresh?.status !== 'started' || fresh.unsubscribed_at || !fresh.email) continue;
+      if (fresh?.status !== 'started' || fresh.unsubscribed_at || !isEmail(fresh.email) ||
+          (fresh.channel === 'estudio' && (String(fresh.name || '').trim().length < 2 || !isMxPhone(fresh.phone)))) continue;
       const ok = await sendQuoteEmail(base, key, fresh, 'reminder');
       if (ok) {
         sent += 1;

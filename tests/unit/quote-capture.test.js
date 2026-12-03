@@ -28,6 +28,38 @@ function response() {
 }
 
 describe('captura privada y medición', () => {
+  it('Estudio guarda nombre de una letra y correo incompleto y permite corregirlo con la misma clave', async () => {
+    const old = { ...process.env };
+    Object.assign(process.env, { QUOTE_CAPTURE_ENABLED: '1', PRIVACY_CONTROLLER: 'GRAFIK',
+      PRIVACY_ADDRESS: 'CDMX', PRIVACY_EMAIL: 'privacidad@grafik.mx',
+      SUPABASE_URL: 'https://sb.test', SUPABASE_SERVICE_ROLE_KEY: 'test-key' });
+    let row; let inserts = 0;
+    const stub = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init = {}) => {
+      url = String(url);
+      if (url.includes('rpc_rate_limit_hit')) return { ok: true, json: async () => true };
+      if (url.includes('/quote_intents') && !init.method) return { ok: true, json: async () =>
+        url.includes('unsubscribed_at=not.is.null') ? [] : row ? [row] : [] };
+      if (url.includes('/quote_intents') && init.method === 'POST') {
+        inserts++; row = { ...JSON.parse(init.body), id: '11111111-1111-4111-8111-111111111111', status: 'started' };
+        return { ok: true, json: async () => [row] };
+      }
+      if (url.includes('/quote_intents') && init.method === 'PATCH') {
+        row = { ...row, ...JSON.parse(init.body) }; return { ok: true, json: async () => [row] };
+      }
+      throw new Error(`unexpected ${url}`);
+    });
+    try {
+      const key = '77777777-7777-4777-8777-777777777777';
+      for (const data of [{ name: 'A', email: 'a' }, { name: 'Ana', email: 'ana@example.com' }]) {
+        const res = response();
+        await quoteIntent(request({ key, action: 'start', channel: 'estudio', marketingConsent: true, ...data }), res);
+        expect(res.statusCode).toBe(200);
+      }
+      expect(inserts).toBe(1);
+      expect(row.email).toBe('ana@example.com');
+      expect(row.marketing_consent).toBe(false);
+    } finally { stub.mockRestore(); process.env = old; }
+  });
   it('permanece apagada por defecto: ni siquiera intenta leer el cuerpo ni escribir en Supabase', async () => {
     const previous = process.env.QUOTE_CAPTURE_ENABLED;
     delete process.env.QUOTE_CAPTURE_ENABLED;

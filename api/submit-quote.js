@@ -19,6 +19,7 @@
 //    clásico de referencia directa a objetos, y aquí se cierra de entrada.
 
 import { readEnv } from './_lib/env.js';
+import { metric } from '@vercel/functions';
 import { json, requireMethod, readJsonBody, clientIp } from './_lib/http.js';
 import { buildPostgrestUrl, sbHeaders } from './_lib/supabase.js';
 import { logError } from './_lib/log.js';
@@ -193,22 +194,54 @@ export default async function handler(req, res) {
         const matched = await sbGet(supabaseUrl, headers, 'quote_intents', {
           select: 'id,status,email,name,channel,unsubscribed_at,unsubscribe_token', eq: { client_key: intentKey }, limit: 1,
         });
-        if (matched[0]?.email === String(customer.email).trim().toLowerCase() && matched[0].status === 'started') {
-          const r = await fetch(buildPostgrestUrl(supabaseUrl, 'quote_intents', { eq: { id: matched[0].id, status: 'started' } }), {
-            method: 'PATCH', headers: sbHeaders({ key: serviceKey, prefer: 'return=minimal' }),
-            body: JSON.stringify({ status: 'completed', order_id: order.id, completed_at: new Date().toISOString() }),
+        const contact = { name: String(customer.name).trim(),
+          email: String(customer.email).trim().toLowerCase(), phone: normalizeMxPhone(customer.phone) };
+        let consentAllowed = false;
+        if (body.marketingConsent === true && !matched[0]?.unsubscribed_at) {
+          const suppression = await fetch(`${buildPostgrestUrl(supabaseUrl, 'quote_intents', {
+            select: 'id', eq: { email: contact.email }, limit: 1,
+          })}&unsubscribed_at=not.is.null`, { headers });
+          consentAllowed = suppression.ok && (await suppression.json()).length === 0;
+        }
+        const completion = { ...contact, marketing_consent: consentAllowed,
+          consent_at: consentAllowed ? new Date().toISOString() : null,
+          status: 'completed', order_id: order.id,
+          completed_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+        let intent = matched[0];
+        if (!intent) {
+          const inserted = await fetch(buildPostgrestUrl(supabaseUrl, 'quote_intents'), {
+            method: 'POST', headers: sbHeaders({ key: serviceKey, prefer: 'return=representation' }),
+            body: JSON.stringify({ ...completion, client_key: intentKey, channel: 'estudio' }),
+          });
+          if (inserted.ok) [intent] = await inserted.json();
+          else if (inserted.status === 409) {
+            [intent] = await sbGet(supabaseUrl, headers, 'quote_intents', {
+              select: 'id,status,email,name,channel,unsubscribed_at,unsubscribe_token',
+              eq: { client_key: intentKey }, limit: 1,
+            });
+          } else throw new Error(`intent insert ${inserted.status}`);
+        }
+        if (intent?.channel === 'estudio' && intent.status === 'started') {
+          const r = await fetch(buildPostgrestUrl(supabaseUrl, 'quote_intents', { eq: { id: intent.id, status: 'started' } }), {
+            method: 'PATCH', headers: sbHeaders({ key: serviceKey, prefer: 'return=representation' }),
+            body: JSON.stringify(completion),
           });
           if (!r.ok) throw new Error(`intent order link ${r.status}`);
-          await sendQuoteEmail(supabaseUrl, serviceKey, { ...matched[0], status: 'completed' }, 'confirmation');
+          const [updated] = await r.json();
+          if (updated) await sendQuoteEmail(supabaseUrl, serviceKey, updated, 'confirmation');
+        } else if (intent?.channel === 'estudio' && intent.status === 'completed' && intent.order_id === order.id) {
+          await sendQuoteEmail(supabaseUrl, serviceKey, intent, 'confirmation');
         }
       } catch (error) { logError('submit-quote-intent', error); }
     }
 
+    metric('studio_order.created', 1);
     return json(res, 201, {
       short_code: order.short_code,
       public_token: order.public_token,
     });
   } catch (err) {
+    metric('studio_order.failed', 1);
     logError('submit-quote', err, { ip });
     return json(res, 502, { error: 'SUBMIT_FAILED' });
   }

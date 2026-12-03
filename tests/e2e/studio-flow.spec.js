@@ -743,7 +743,7 @@ test.describe('flujo del configurador', () => {
 
     const href = await cta.getAttribute('href');
     expect(href).toMatch(/^https:\/\/wa\.me\/525539014600\?text=/);
-    const mensaje = decodeURIComponent(href.split('text=')[1]);
+    const mensaje = new URL(href).searchParams.get('text');
     expect(mensaje).toMatch(/ayuda/i);
     expect(mensaje).toMatch(/pedido especial/i);
 

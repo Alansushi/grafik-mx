@@ -4,6 +4,7 @@ import {
   pixelesNecesarios,
   DPI_BUENO,
   DPI_MINIMO,
+  suggestedScale,
 } from '../../estudio/lib/print-quality.js';
 import { ValidationError } from '../../estudio/lib/errors.js';
 
@@ -69,6 +70,12 @@ describe('print-quality — centímetros impresos', () => {
 });
 
 describe('print-quality — el caso que motivó todo esto', () => {
+  it('reduce la escala hacia 150 dpi sólo cuando el mínimo del editor lo permite', () => {
+    const scale = 2.54 / (79 * (AREA_CM / AREA.width));
+    const target = suggestedScale({ scale, dpi: 79, minScale: scale * 0.2 });
+    expect(target).toBeCloseTo(scale * 79 / 150, 6);
+    expect(suggestedScale({ scale, dpi: 15, minScale: scale * 0.2 })).toBeNull();
+  });
   it('7. el logo de fixture a todo el ancho del pecho sale en ~16 dpi y es "fail"', () => {
     // tests/fixtures/logo-transparente.png mide 200×80, y es exactamente lo
     // que el configurador coloca por defecto: ocupa el área completa.
@@ -77,9 +84,9 @@ describe('print-quality — el caso que motivó todo esto', () => {
     const r = caso({ natural: { width: 200, height: 80 }, escala: AREA.width / 200 });
     expect(Math.round(r.dpi)).toBe(16);
     expect(r.level).toBe('fail');
-    expect(r.message).toMatch(/pixele/i);
-    // El mensaje trae la salida concreta, no sólo el diagnóstico.
-    expect(r.message).toMatch(/1867 px/);
+    expect(r.message).toMatch(/pixel/i);
+    expect(r.message).toMatch(/cambiar archivo/i);
+    expect(r.message).not.toMatch(/px de ancho/i);
   });
 
   it('8. el mismo logo achicado a 5 cm ya es aceptable', () => {

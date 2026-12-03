@@ -9,7 +9,8 @@
 
 import { h, useEffect, cx } from './react.js';
 import { legibility } from '../lib/color.js';
-import { printQuality } from '../lib/print-quality.js';
+import { printQuality, suggestedScale } from '../lib/print-quality.js';
+import { MIN_SCALE_FRACTION } from '../lib/geometry.js';
 
 // Mismo número y misma URL que ya usan los avisos de /estudio/index.html
 // (ver #es-notice-konva / #es-notice-catalog) y el FloatingWA del sitio
@@ -39,7 +40,7 @@ function formatBytes(bytes) {
  */
 export function PanelLogo({
   logo, transform, garmentHex, logoDominantHex, busy, error,
-  printArea, printAreaWidthCm, onQualityWarning,
+  printArea, printAreaWidthCm, fitScale, onReduce, onChangeFile, onQualityWarning,
 }) {
   // El §6 del spec decidió NO remover fondos automáticamente: la única
   // defensa contra un logo con fondo blanco es explicárselo bien al
@@ -80,6 +81,9 @@ export function PanelLogo({
   // escalado emitiría decenas de avisos. El dpi que sube es el del momento de entrar.
   const nivelCalidad = calidad ? calidad.level : null;
   const dpiCalidad = calidad ? Math.round(calidad.dpi) : undefined;
+  const reducedScale = calidad && calidad.level !== 'ok' && fitScale
+    ? suggestedScale({ scale: Math.max(transform.scaleX, transform.scaleY),
+        dpi: calidad.dpi, minScale: fitScale * MIN_SCALE_FRACTION }) : null;
   useEffect(() => {
     if ((nivelCalidad === 'warn' || nivelCalidad === 'fail') && onQualityWarning) {
       onQualityWarning(nivelCalidad, dpiCalidad);
@@ -140,15 +144,23 @@ export function PanelLogo({
     // no tiene forma de deducir de una pantalla, y verlo cambiar mientras
     // escala es lo que convierte el aviso en algo que entiende.
     calidad?.message
-      ? h('p', {
+      ? h('div', { className: 'es-quality-actions', role: 'status' },
+        h('p', {
           className: cx(
             'es-print-quality',
             calidad.level === 'warn' && 'es-warning',
             calidad.level === 'fail' && 'es-warning is-strong',
           ),
-          role: 'status',
           'data-dpi-level': calidad.level,
-        }, calidad.message)
+        }, calidad.message),
+        calidad.level !== 'ok' && reducedScale !== null
+          ? h('button', { type: 'button', className: 'es-btn es-btn-outline es-btn-sm',
+              onClick: () => onReduce(reducedScale) }, 'Reducir tamaño') : null,
+        calidad.level !== 'ok'
+          ? h('button', { type: 'button', className: 'es-btn es-btn-outline es-btn-sm',
+              onClick: onChangeFile }, 'Cambiar archivo') : null,
+        calidad.level !== 'ok' && reducedScale === null
+          ? h('p', { className: 'es-hint' }, 'Con el límite de tamaño del editor, usa un archivo de mayor resolución o vectorial.') : null)
       : null,
 
     error ? h('p', { className: 'es-error-text', role: 'alert' }, error.message) : null,

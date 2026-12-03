@@ -1,9 +1,10 @@
 // Captura privada. Se activa sólo tras publicar el aviso de privacidad.
 import { createHmac, randomBytes } from 'node:crypto';
+import { metric } from '@vercel/functions';
 import { readEnv } from './_lib/env.js';
 import { json, readJsonBody, clientIp } from './_lib/http.js';
 import { buildPostgrestUrl, sbHeaders } from './_lib/supabase.js';
-import { isUuid, isEmail } from './_lib/validation.js';
+import { isUuid, isEmail, isMxPhone, normalizeMxPhone } from './_lib/validation.js';
 import { logError } from './_lib/log.js';
 import { sendQuoteEmail } from './_lib/quote-mail.js';
 import { captureEnabled } from './_lib/capture-config.js';
@@ -43,14 +44,19 @@ export default async function handler(req, res) {
     if (!validated.ok) return json(res, 400, { error: validated.error });
     catalogData = validated.data;
   }
-  if (action !== 'cancel' && channel !== 'catalogos' && (!isEmail(email) || email.length > 254 || (name && (name.length < 2 || name.length > 120)))) {
+  const partialStudio = channel === 'estudio' && action === 'start';
+  if (action !== 'cancel' && channel !== 'catalogos' &&
+      (email.length > 254 || name.length > 120 ||
+       (!partialStudio && !isEmail(email)) || (!partialStudio && name && name.length < 2))) {
     return json(res, 400, { error: 'INVALID_CONTACT' });
   }
-  if (channel === 'estudio' && action !== 'cancel' && name.length < 2) return json(res, 400, { error: 'INVALID_NAME' });
+  if (channel === 'estudio' && action === 'complete' && name.length < 2) return json(res, 400, { error: 'INVALID_NAME' });
+  if (channel === 'estudio' && action === 'complete' && !isMxPhone(body.phone)) return json(res, 400, { error: 'INVALID_PHONE' });
   const service = String(body.service || '').trim().slice(0, 80) || null;
   const details = String(body.details || '').trim().slice(0, 2000) || null;
   const phone = String(body.phone || '').trim().slice(0, 30) || null;
   const consent = body.marketingConsent === true;
+  const canEmail = isEmail(email) && (channel !== 'estudio' || (name.length >= 2 && isMxPhone(phone)));
   const device = ['mobile', 'tablet', 'desktop'].includes(body.device) ? body.device : null;
   const utm = /^[\p{L}\p{N} _.\-]{1,100}$/u.test(body.utmSource || '') ? body.utmSource : null;
   const referrer = /^[a-z0-9.-]{1,100}$/.test(body.referrerHost || '') ? body.referrerHost : null;
@@ -81,7 +87,8 @@ export default async function handler(req, res) {
       });
       return json(res, 200, { saved: Boolean(existing) });
     }
-    if (existing && (existing.channel !== channel || (existing.email || null) !== (email || null))) return json(res, 409, { error: 'KEY_CONFLICT' });
+    if (existing && (existing.channel !== channel ||
+        (channel !== 'estudio' && (existing.email || null) !== (email || null)))) return json(res, 409, { error: 'KEY_CONFLICT' });
     if (existing?.status === 'completed') {
       if (action === 'complete') await sendCompletionMail(base, secret, existing);
       return json(res, 200, { saved: true, completed: true, ...(channel === 'catalogos' ? { folio: existing.folio } : {}) });
@@ -89,13 +96,15 @@ export default async function handler(req, res) {
     if (existing?.status === 'cancelled') return json(res, 409, { error: 'CANCELLED' });
     const now = new Date().toISOString();
     let suppressed = Boolean(existing?.unsubscribed_at);
-    if (email) {
+    if (isEmail(email)) {
       const suppression = await fetch(`${buildPostgrestUrl(base, 'quote_intents', { select: 'id', eq: { email }, limit: 1 })}&unsubscribed_at=not.is.null`, { headers });
       if (!suppression.ok) throw new Error(`suppression lookup ${suppression.status}`);
       suppressed = (await suppression.json()).length > 0 || suppressed;
     }
     const data = {
-      name: name || null, email: email || null, phone, service, details,
+      name: name || null, email: email || null,
+      phone: channel === 'estudio' && action === 'complete' ? normalizeMxPhone(phone) : phone,
+      service, details,
       ...(catalogData ? {
         items: catalogData.items, intended_use: catalogData.intended_use,
         personalization: catalogData.personalization, required_date: catalogData.required_date,
@@ -103,8 +112,8 @@ export default async function handler(req, res) {
         buyer_type: catalogData.buyer_type,
         analytics_sid: /^[a-z0-9]{8,32}$/.test(body.analyticsSid || '') ? body.analyticsSid : null,
       } : {}),
-      marketing_consent: consent && Boolean(email) && !suppressed,
-      consent_at: consent && email && !suppressed ? now : null,
+      marketing_consent: consent && canEmail && !suppressed,
+      consent_at: consent && canEmail && !suppressed ? now : null,
       ...(suppressed ? { unsubscribed_at: existing?.unsubscribed_at || now } : {}),
       updated_at: now,
       ...(!existing?.utm_source && !existing?.referrer_host ? {
@@ -133,7 +142,8 @@ export default async function handler(req, res) {
           folio = newCatalogFolio();
           response = await insert();
         }
-      } else if (!current || current.channel !== channel || (current.email || null) !== (email || null)) return json(res, 409, { error: 'KEY_CONFLICT' });
+      } else if (!current || current.channel !== channel ||
+          (channel !== 'estudio' && (current.email || null) !== (email || null))) return json(res, 409, { error: 'KEY_CONFLICT' });
       if (current?.status === 'completed') {
         if (action === 'complete') await sendCompletionMail(base, secret, current);
         return json(res, 200, { saved: true, completed: true, ...(channel === 'catalogos' ? { folio: current.folio } : {}) });
@@ -155,8 +165,10 @@ export default async function handler(req, res) {
       }
       if (intent) await sendCompletionMail(base, secret, intent);
     }
+    metric('quote_intent.saved', 1, { channel, action });
     return json(res, 200, { saved: true, completed: action === 'complete', ...(channel === 'catalogos' && action === 'complete' ? { folio } : {}) });
   } catch (err) {
+    metric('quote_intent.failed', 1, { channel });
     logError('quote-intent', err);
     return json(res, 502, { error: 'SAVE_FAILED' });
   }
