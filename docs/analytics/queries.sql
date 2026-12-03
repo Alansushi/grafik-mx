@@ -273,6 +273,52 @@ select p.desde, p.hasta, pasos.*, directas.abrieron_sin_promocion,
   solicitud >= 1 and cotizadas_48h >= solicitud as meta_cotizadas_48h
 from pasos cross join directas cross join params p;
 
+-- A4. Visitas desde ChatGPT (utm_source = chatgpt.com): tasa de clic de WhatsApp
+-- por sesión y por «visita aproximada», por mes y dispositivo (más el total).
+-- Una sesión es una pestaña: quien abre varios enlaces desde ChatGPT genera
+-- varias sesiones. La visita aproximada agrupa sesiones del mismo dispositivo
+-- y ancho de pantalla (vw) separadas por menos de 30 minutos; es una
+-- aproximación (el ancho no identifica a una persona), úsala sólo como
+-- contraste de la tasa por sesión. Siempre reportar conteos junto al
+-- porcentaje: con menos de 30 sesiones por mes un solo caso mueve varios puntos.
+-- Excluye QA (utm_source qa/codex_qa, utm_campaign qa_*). Para el corte
+-- posterior, cambiar desde por la hora UTC del despliegue y hasta por NULL.
+with params as (
+  select timestamptz '2026-10-01 06:00:00+00' as desde,
+         timestamptz '2026-12-01 06:00:00+00' as hasta
+), sesiones as (
+  select e.sid, min(e.ts) as t0, max(e.device) as device, max(e.vw) as vw,
+         bool_or(e.event = 'cta_click' and e.props->>'kind' = 'whatsapp') as clic
+  from public.site_events e cross join params p
+  where e.ts >= p.desde and (p.hasta is null or e.ts < p.hasta)
+  group by e.sid
+  having bool_or(e.utm_source = 'chatgpt.com')
+     and not coalesce(bool_or(e.utm_source ~* '^(codex_)?qa$' or e.utm_campaign ~* '^qa[_-]'), false)
+), con_anterior as (
+  select *, lag(t0) over (partition by device, vw order by t0) as anterior from sesiones
+), marcadas as (
+  select *, case when anterior is null or t0 - anterior > interval '30 minutes' then 1 else 0 end as nueva
+  from con_anterior
+), islas as (
+  select *, sum(nueva) over (partition by device, vw order by t0) as isla from marcadas
+), visitas as (
+  select device, min(t0) as t0, count(*) as sesiones,
+         count(*) filter (where clic) as sesiones_con_clic, bool_or(clic) as clic
+  from islas group by device, vw, isla
+), por_mes as (
+  select to_char(date_trunc('month', t0 at time zone 'America/Mexico_City'), 'YYYY-MM') as mes,
+         device, sesiones, sesiones_con_clic, clic
+  from visitas
+)
+select mes, coalesce(device, 'todos') as dispositivo,
+       sum(sesiones) as sesiones,
+       sum(sesiones_con_clic) as sesiones_con_clic,
+       count(*) as visitas_aproximadas,
+       count(*) filter (where clic) as visitas_con_clic
+from por_mes
+group by grouping sets ((mes, device), (mes))
+order by mes, dispositivo;
+
 -- Fase 4: trayecto servicio -> Contacto/Estudio y solicitudes reales.
 -- Ejecutar para los siete días completos previos al martes del corte.
 -- Las vistas de Supabase son la fuente de sesiones; copiar las cifras de

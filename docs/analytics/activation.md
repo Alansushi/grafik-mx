@@ -41,3 +41,15 @@ La línea base del lanzamiento (22 de noviembre al 1 de diciembre de 2026, sin p
 - El mensaje de WhatsApp de Catálogos lleva una referencia corta (los primeros 9 caracteres del folio, p. ej. `GQ-ABCDEF`). Para localizar la oportunidad en el panel, buscar por esa referencia; la unión del embudo se hace por `analytics_sid`, no por el texto del mensaje.
 - Un clic en WhatsApp no cuenta como solicitud ni como conversación confirmada.
 - La vista `v_catalog_funnel` (migración `20261203150000_catalog_funnel_quality.sql`, aplicada el 3 de diciembre de 2026) excluye sesiones de QA, agrega la ubicación `directo` para quien abre un catálogo sin ver la promoción y la columna `whatsapp_sessions`. Sus 15 primeras columnas no cambiaron. Con la exclusión de QA, las sesiones expuestas del histórico bajan respecto de la cifra con pruebas.
+
+## Corte A4 de las visitas desde ChatGPT
+
+La línea base (1 de octubre al 1 de diciembre de 2026, sin QA) es de **8 de 19 sesiones con clic de WhatsApp en octubre y 5 de 29 en noviembre**. La consulta «A4» de `docs/analytics/queries.sql` la reproduce por mes y dispositivo y agrega la versión por «visita aproximada» (sesiones del mismo dispositivo y ancho de pantalla separadas por menos de 30 minutos: octubre 7 de 16, noviembre 5 de 20). Para cortes posteriores, cambiar `desde` por la hora UTC del despliegue y `hasta` por `NULL`.
+
+La meta es una tasa de clic de al menos **25 %**, o una explicación documentada de la diferencia. Explicación al corte del 2 de diciembre:
+
+- La baja es **móvil**: 8 de 14 sesiones en octubre y 3 de 25 en noviembre; en escritorio 0 de 4 y 2 de 4. El tráfico móvil de ChatGPT casi se duplicó y los clics bajaron.
+- Una sesión es una pestaña y quien abre varios enlaces desde ChatGPT genera varias, así que la tasa por sesión exagera la caída. Por visita aproximada, noviembre (5 de 20, 25 %) alcanza la meta; octubre fue 7 de 16 (44 %). El criterio es una aproximación, no identifica personas.
+- Las visitas móviles son cortas (mediana de unos 7 segundos) y ChatGPT sólo envía `utm_source=chatgpt.com`, sin `utm_medium` ni referente.
+- Con menos de 30 sesiones por mes un solo caso mueve varios puntos: reportar siempre el conteo junto al porcentaje.
+
