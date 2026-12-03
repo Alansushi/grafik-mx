@@ -54,7 +54,7 @@ export function StudioApp({ catalog, stageContainer }) {
   const [customer, setCustomer] = useState(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem('grafik_studio_access'));
-      return { name: saved?.name || '', email: saved?.email || '', phone: '' };
+      return { name: saved?.name || '', email: saved?.email || '', phone: saved?.phone || '' };
     } catch { return { name: '', email: '', phone: '' }; }
   });
   const [logoError, setLogoError] = useState(null);
@@ -492,6 +492,7 @@ export function StudioApp({ catalog, stageContainer }) {
         body: JSON.stringify({
           draftId,
           intentKey: (() => { try { return JSON.parse(sessionStorage.getItem('grafik_studio_access'))?.key; } catch { return null; } })(),
+          marketingConsent: (() => { try { return JSON.parse(sessionStorage.getItem('grafik_studio_access'))?.marketingConsent === true; } catch { return false; } })(),
           customer,
           items,
         }),
@@ -668,6 +669,8 @@ export function StudioApp({ catalog, stageContainer }) {
       // los dpi con los que la prenda va a salir de la impresora.
       printArea: resolvePrintArea(garment.print_area, garment.canvas_size || DEFAULT_CANVAS_SIZE),
       printAreaWidthCm: garment.print_area_width_cm,
+      fitScale, onReduce: (scale) => onTransform({ scaleX: scale, scaleY: scale }),
+      onChangeFile: openPicker,
       // Una vez por nivel y sesión: es "¿le salió alguna vez este aviso?".
       onQualityWarning: (level, dpi) => trackOnce('studio_lowres', { level, dpi }, `lowres:${level}`),
     }),
@@ -735,7 +738,7 @@ function construirMensajeWhatsApp({ data, garment, variant, technique, breakdown
   const isBlanket = garment.render_type === 'blanket';
   const liga = `${location.origin}/estudio/pedido/?t=${data.public_token}`;
   const lineas = [
-    `Hola, acabo de armar un pedido en el configurador. Folio ${data.short_code}.`,
+    `Hola GRAFIK, quiero cotizar mi pedido. (Ref. ${data.short_code})`,
     '',
     `${isBracelet || isBlanket ? 'Producto' : 'Prenda'}: ${garment.name}`,
     `${isBlanket ? 'Material' : 'Color'}: ${variant?.color_name ?? ''}`,

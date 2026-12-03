@@ -32,6 +32,24 @@ async function preparar(page, { force = true, dnt = false } = {}) {
 const MAS_QUE_LA_COLA = 2600;
 
 test.describe('analytics.js — eventos', () => {
+  test('direct static links carry a short reference before activation, even with tracking disabled', async ({ page }) => {
+    await page.goto(`${PAGE}?notrack`);
+    const message = new URL(await page.locator('#sin-cta').getAttribute('href')).searchParams.get('text');
+    expect(message).toMatch(/Ref\. GW-[0-9A-F]{6}\)$/);
+    expect(message).not.toMatch(/GW-[0-9A-F]{32}/);
+  });
+
+  test('reopening an Estudio order records its GK code without a GW opportunity', async ({ page }) => {
+    const t = await preparar(page);
+    await page.goto(PAGE);
+    const original = await page.locator('#studio-reopen').getAttribute('href');
+    await page.locator('#studio-reopen').click();
+    await expect.poll(() => t.eventos().filter((event) => event.name === 'studio_whatsapp_click').length).toBe(1);
+    expect(t.eventos().find((event) => event.name === 'studio_whatsapp_click').props).toEqual({ short_code: 'GK-7A3F1C' });
+    expect(t.eventos().filter((event) => event.name === 'direct_whatsapp_click')).toHaveLength(0);
+    await expect(page.locator('#studio-reopen')).toHaveAttribute('href', original);
+  });
+
   test('1. page_view al cargar, con sid de sesión y contexto de dispositivo', async ({ page }) => {
     const t = await preparar(page);
     await page.goto(PAGE);
@@ -51,6 +69,9 @@ test.describe('analytics.js — eventos', () => {
     await page.click('#wa');
     await expect.poll(() => t.clics().length, { timeout: 1500 }).toBe(1);
     expect(t.clics()[0].props).toMatchObject({ cta_id: 'hero', kind: 'whatsapp', folio: expect.stringMatching(/^GW-[0-9A-F]{32}$/) });
+    const text = new URL(await page.locator('#wa').getAttribute('href')).searchParams.get('text');
+    expect(text).toContain(`GW-${t.clics()[0].props.folio.slice(3, 9)}`);
+    expect(text).not.toContain(t.clics()[0].props.folio);
   });
 
   test('3. clic sobre el ícono interno del enlace cuenta como clic del enlace', async ({ page }) => {
@@ -218,7 +239,7 @@ test.describe('analytics.js — privacidad y datos limpios', () => {
   });
 
   test('17. ?debug imprime los eventos en consola', async ({ page }) => {
-    await preparar(page, { force: false });
+    await preparar(page, { force: true });
     const logs = [];
     page.on('console', (m) => logs.push(m.text()));
     await page.goto(`${PAGE}?debug`);

@@ -555,12 +555,12 @@
       tagline: "Imprenta y Publicidad",
       whatsapp: "525539014600",
       tel: "5539014600",
-      waMsg: "Hola GRAFIK, me interesa cotizar un trabajo de imprenta/publicidad. ¿Me pueden ayudar?"
+      waMsg: "Hola GRAFIK, quiero cotizar."
     };
 
     const waLink = (msg, direct = true) => {
       const folio = direct ? `GW-${crypto.randomUUID().replace(/-/g, '').toUpperCase()}` : null;
-      const text = `${msg || CONFIG.waMsg}${folio ? `\nFolio ${folio}` : ''}`;
+      const text = `${msg || CONFIG.waMsg}${folio ? ` (Ref. ${folio.slice(0, 9)})` : ''}`;
       return `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(text)}`;
     };
     const quoteAttribution = () => {
@@ -1225,7 +1225,7 @@
         if (!partes.length) partes.push(CONFIG.waMsg);
         if (window.grafikTrack) window.grafikTrack('cta_click', { cta_id: 'contacto-form', kind: 'form', servicio: servicio || undefined });
         const folio = `GQ-${quoteKey.current.replace(/-/g, '').slice(0, 16).toUpperCase()}`;
-        window.open(waLink(`${partes.join(' ')} Folio ${folio}.`, false), '_blank', 'noopener,noreferrer');
+        window.open(waLink(`${partes.join(' ')} Ref. ${folio.slice(0, 9)}.`, false), '_blank', 'noopener,noreferrer');
         if (captureEnabled && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) {
           fetch('/api/quote-intent', {
             method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,

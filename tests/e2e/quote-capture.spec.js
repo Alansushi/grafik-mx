@@ -3,6 +3,33 @@ import { CATALOG_FIXTURE } from '../fixtures/catalog.js';
 import privacyNotice from '../../api/privacy-notice.js';
 import unsubscribe from '../../api/unsubscribe.js';
 
+test('Los accesos directos muestran seis hex y registran el folio completo correspondiente', async ({ page }) => {
+  const events = [];
+  await page.addInitScript(() => { window.grafikAnalyticsConfig = { force: true }; navigator.sendBeacon = () => false; });
+  await page.route('**/api/track', async (route) => {
+    events.push(...route.request().postDataJSON().events);
+    await route.fulfill({ status: 204 });
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const link = page.locator('a[data-cta="hero"]');
+  await expect(link).toBeVisible({ timeout: 10000 });
+  const messageBefore = new URL(await link.getAttribute('href')).searchParams.get('text');
+  expect(messageBefore).toMatch(/Ref\. GW-[0-9A-F]{6}\)$/);
+  expect(messageBefore).not.toMatch(/GW-[0-9A-F]{32}/);
+  await link.evaluate((el) => el.addEventListener('click', (event) => event.preventDefault()));
+  await link.click();
+  await expect.poll(() => events.find((event) => event.name === 'cta_click' && event.props.cta_id === 'hero')).toBeTruthy();
+  const click = events.find((event) => event.name === 'cta_click' && event.props.cta_id === 'hero');
+  expect(click.props.folio).toMatch(/^GW-[0-9A-F]{32}$/);
+  expect(messageBefore).toContain(`GW-${click.props.folio.slice(3, 9)}`);
+  await link.evaluate((el) => { el.href = 'https://wa.me/525539014600?text=Hola%20GRAFIK%2C%20quiero%20cotizar.%20(Ref.%20GW-ABC123)'; });
+  await page.waitForTimeout(850);
+  await link.click();
+  await expect.poll(() => events.filter((event) => event.name === 'cta_click' && event.props.cta_id === 'hero').length).toBe(2);
+  const second = events.filter((event) => event.name === 'cta_click' && event.props.cta_id === 'hero')[1];
+  expect(second.props.folio).toMatch(/^GW-ABC123[0-9A-F]{26}$/);
+});
+
 test('La baja de correos conserva el diseño y la acción en escritorio y móvil', async ({ page }) => {
   const token = '123e4567-e89b-42d3-a456-426614174000';
   await page.route('**/api/unsubscribe?t=*', async (route) => {
@@ -62,6 +89,11 @@ test('Contacto agrupa servicios y conserva selección, captura y preselección',
   expect(posts.find((p) => p.action === 'complete').analyticsSid)
     .toBe(await page.evaluate(() => sessionStorage.getItem('grafik_sid')));
   expect(decodeURIComponent(await page.evaluate(() => window.__wa))).toContain('Me interesa cotizar: Pósters.');
+  const complete = posts.find((p) => p.action === 'complete');
+  const expectedRef = `GQ-${complete.key.replaceAll('-', '').slice(0, 6).toUpperCase()}`;
+  const message = new URL(await page.evaluate(() => window.__wa)).searchParams.get('text');
+  expect(message).toMatch(new RegExp(`Ref\\. ${expectedRef}\\.$`));
+  expect(message).not.toContain(`GQ-${complete.key.replaceAll('-', '').slice(0, 16).toUpperCase()}`);
 
   await select.selectOption('');
   await expect(select).toHaveValue('');
@@ -108,6 +140,7 @@ test('Contacto conserva WhatsApp sin correo y guarda sólo con correo válido', 
   await form.locator('button[type="submit"]').click();
   expect(await page.evaluate(() => window.__wa)).toContain('wa.me/525539014600');
   expect(posts).toHaveLength(0);
+  expect(new URL(await page.evaluate(() => window.__wa)).searchParams.get('text')).toMatch(/Ref\. GQ-[0-9A-F]{6}\.$/);
   await form.locator('[name="email"]').fill('ana@example.com');
   await expect.poll(() => posts.some((p) => p.action === 'start'), { timeout: 5000 }).toBe(true);
   await form.locator('button[type="submit"]').click();
@@ -178,7 +211,7 @@ test('Contacto muestra el consentimiento opcional y enlaza al aviso sin texto ex
   } finally { process.env = previous; }
 });
 
-test('Estudio exige nombre y correo antes de pedir el catálogo', async ({ page }) => {
+test('Estudio permite continuar vacío sin crear intento', async ({ page }) => {
   let catalogRequests = 0;
   const posts = [];
   await page.route('**/api/quote-intent', (route) => {
@@ -194,13 +227,59 @@ test('Estudio exige nombre y correo antes de pedir el catálogo', async ({ page 
   const gate = page.locator('#es-access');
   await expect(gate).toBeVisible({ timeout: 10000 });
   expect(catalogRequests).toBe(0);
-  await gate.locator('#es-access-name').fill('Ana García');
-  await gate.locator('#es-access-email').fill('ana@example.com');
   await gate.locator('button[type="submit"]').click();
   await expect.poll(() => catalogRequests, { timeout: 10000 }).toBe(1);
-  expect(posts).toHaveLength(1);
-  expect(posts[0]).toMatchObject({ action: 'start', channel: 'estudio', marketingConsent: false });
-  expect(posts[0].analyticsSid)
-    .toBe(await page.evaluate(() => sessionStorage.getItem('grafik_sid')));
   await expect(gate).toBeHidden();
+  expect(posts).toHaveLength(0);
+  expect(JSON.parse(await page.evaluate(() => sessionStorage.getItem('grafik_studio_access'))).key).toBeTruthy();
+});
+
+test('Estudio muestra el acceso y permite entrar si falla la consulta de captura', async ({ page }) => {
+  await page.route('**/api/quote-intent', (route) => route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
+  await page.route('**/api/catalog', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(CATALOG_FIXTURE) }));
+  await page.goto('/estudio/');
+  await expect(page.locator('#es-access')).toBeVisible();
+  await page.locator('#es-access-form button').click();
+  await expect(page.locator('#es-access')).toBeHidden();
+});
+
+test('Estudio permite diseñar con contacto parcial y error de red', async ({ page }) => {
+  await page.route('**/api/quote-intent', (route) => route.request().method() === 'GET'
+    ? route.fulfill({ status: 200, contentType: 'application/json', body: '{"enabled":true}' })
+    : route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
+  await page.route('**/api/catalog', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(CATALOG_FIXTURE) }));
+  await page.goto('/estudio/');
+  await page.locator('#es-access-name').fill('A');
+  await page.locator('#es-access-form button').click();
+  await expect(page.locator('#es-access')).toBeHidden();
+  await expect(page.locator('#es-access-error')).toBeVisible();
+  expect(JSON.parse(await page.evaluate(() => sessionStorage.getItem('grafik_studio_access'))).pending).toBe(true);
+});
+
+test('Estudio guarda contacto parcial y conserva la clave al editar el correo', async ({ page }) => {
+  const posts = [];
+  await page.route('**/api/quote-intent', (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ status: 200, contentType: 'application/json', body: '{"enabled":true}' });
+    posts.push(JSON.parse(route.request().postData()));
+    return route.fulfill({ status: 200, contentType: 'application/json', body: '{"saved":true}' });
+  });
+  await page.route('**/api/catalog', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(CATALOG_FIXTURE) }));
+  await page.goto('/estudio/');
+  await page.locator('#es-access-name').fill('A');
+  await page.locator('#es-access-email').fill('ana@');
+  await page.locator('#es-access-email').blur();
+  await expect.poll(() => posts.length).toBeGreaterThan(0);
+  expect(posts[0].analyticsSid).toBe(await page.evaluate(() => sessionStorage.getItem('grafik_sid')));
+  await page.locator('#es-access-email').fill('ana@example.com');
+  await page.locator('#es-access-email').blur();
+  await expect.poll(() => posts.some((p) => p.email === 'ana@example.com')).toBe(true);
+  await page.locator('#es-access-phone').fill('5512');
+  expect(new Set(posts.map((p) => p.key)).size).toBe(1);
+  await page.locator('#es-access-form button').click();
+  await expect(page.locator('#es-access')).toBeHidden();
+  await page.reload();
+  await expect(page.locator('#es-access')).toBeHidden();
+  await expect(page.locator('#es-customer-name')).toHaveValue('A');
+  await expect(page.locator('#es-customer-email')).toHaveValue('ana@example.com');
+  await expect(page.locator('#es-customer-phone')).toHaveValue('5512');
 });

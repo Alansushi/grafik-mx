@@ -60,51 +60,116 @@ async function requestAccess() {
   try {
     const response = await fetch('/api/quote-intent');
     const data = response.ok ? await response.json() : {};
-    enabled = data.enabled === true;
+    enabled = response.ok ? data.enabled === true : true;
     privacy = data.privacy;
-  } catch { /* Sin backend, conserva el flujo anterior. */ }
+  } catch { enabled = true; /* Sin red, permite capturar en la pestaña. */ }
   if (!enabled) return;
-  if (sessionStorage.getItem('grafik_studio_access')) return;
+  const storageKey = 'grafik_studio_access';
+  let saved;
+  try { saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null'); } catch { saved = null; }
 
   const gate = document.getElementById('es-access');
   if (privacy) document.getElementById('es-access-summary').textContent =
-    `${privacy.controller}, con domicilio en ${privacy.address}, tratará tu nombre, correo y diseño para preparar y dar seguimiento a la cotización. Orkestalo recibe y atiende las solicitudes de GRAFIK. Al finalizar, se abrirá WhatsApp con un mensaje preparado que debes enviar desde esa aplicación. Puedes ejercer derechos ARCO en ${privacy.email}. Las promociones requieren tu aceptación separada.`;
+    `Guardamos tus datos mientras escribes. Puedes entrar al Estudio sin completarlos; para enviar te pediremos nombre, correo y WhatsApp. ${privacy.controller}, con domicilio en ${privacy.address}, trata estos datos y tu diseño para preparar y dar seguimiento a la cotización. Orkestalo atiende las solicitudes de GRAFIK. Puedes ejercer derechos ARCO en ${privacy.email}. Las promociones requieren tu aceptación separada.`;
   const form = document.getElementById('es-access-form');
+  const error = document.getElementById('es-access-error');
+  const fields = ['name', 'email', 'phone'].map((field) => document.getElementById(`es-access-${field}`));
+  const consent = document.getElementById('es-access-consent');
+  if (saved?.key) {
+    if (saved.pending && [saved.name, saved.email, saved.phone].some(Boolean)) {
+      // Un borrador de la pestaña sobrevive a la recarga y usa la misma clave.
+      const retry = async () => {
+        try {
+          await saveDraft(saved);
+          saved.pending = false;
+          sessionStorage.setItem(storageKey, JSON.stringify(saved));
+          error.hidden = true;
+          trackOnce('studio_access', { step: 'saved' }, 'access:saved');
+        } catch {
+          error.hidden = false;
+          setTimeout(() => void retry(), 5000);
+        }
+      };
+      void retry();
+    }
+    return;
+  }
+  const draft = { key: crypto.randomUUID(), name: '', email: '', phone: '', marketingConsent: false, pending: false };
+  let timer;
+  let writing = null;
+  let dirty = false;
+  const persist = () => {
+    [draft.name, draft.email, draft.phone] = fields.map((field) => field.value.trim());
+    draft.marketingConsent = consent.checked;
+    draft.pending = true;
+    sessionStorage.setItem(storageKey, JSON.stringify(draft));
+  };
+  const flush = async () => {
+    clearTimeout(timer);
+    if (![draft.name, draft.email, draft.phone].some(Boolean)) return;
+    dirty = true;
+    if (writing) return writing;
+    writing = (async () => {
+      while (dirty) {
+        dirty = false;
+        const snapshot = { ...draft };
+        try {
+          await saveDraft(snapshot);
+          if (snapshot.name === draft.name && snapshot.email === draft.email && snapshot.phone === draft.phone && snapshot.marketingConsent === draft.marketingConsent) {
+            draft.pending = false;
+            sessionStorage.setItem(storageKey, JSON.stringify(draft));
+          }
+          error.hidden = true;
+          trackOnce('studio_access', { step: 'saved' }, 'access:saved');
+        } catch {
+          error.hidden = false;
+          trackOnce('studio_access', { step: 'error' }, 'access:error');
+          timer = setTimeout(() => void flush(), 5000);
+          break;
+        }
+      }
+    })().finally(() => { writing = null; });
+    return writing;
+  };
+  for (const field of [...fields, consent]) {
+    field.addEventListener('input', () => {
+      persist();
+      if ([draft.name, draft.email, draft.phone].some(Boolean))
+        trackOnce('studio_access', { step: 'started' }, 'access:started');
+      clearTimeout(timer);
+      timer = setTimeout(() => void flush(), 450);
+    });
+    field.addEventListener('change', () => { persist(); void flush(); });
+    field.addEventListener('blur', () => { persist(); void flush(); });
+  }
   gate.hidden = false;
   setState('access');
   trackOnce('studio_access', { step: 'view' }, 'access:view');
   await new Promise((resolve) => {
-    form.addEventListener('submit', async (event) => {
+    form.addEventListener('submit', (event) => {
       event.preventDefault();
-      trackOnce('studio_access', { step: 'started' }, 'access:started');
-      const button = form.querySelector('button');
-      button.disabled = true;
-      const name = document.getElementById('es-access-name').value.trim();
-      const email = document.getElementById('es-access-email').value.trim();
-      const key = crypto.randomUUID();
-      try {
-        const response = await fetch('/api/quote-intent', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ key, action: 'start', channel: 'estudio', name, email,
-            analyticsSid: sessionStorage.getItem('grafik_sid'),
-            marketingConsent: document.getElementById('es-access-consent').checked,
-            ...(() => { try { const ctx = JSON.parse(sessionStorage.getItem('grafik_ctx') || '{}');
-              return { utmSource: ctx.utm_source, utmMedium: ctx.utm_medium,
-                utmCampaign: ctx.utm_campaign, referrerHost: ctx.referrer_host }; }
-              catch { return {}; } })(),
-            device: innerWidth < 640 ? 'mobile' : innerWidth < 960 ? 'tablet' : 'desktop' }),
-        });
-        if (!response.ok) throw new Error('access save failed');
-        sessionStorage.setItem('grafik_studio_access', JSON.stringify({ key, name, email }));
-        trackOnce('studio_access', { step: 'saved' }, 'access:saved');
-        gate.hidden = true;
-        resolve();
-      } catch {
-        document.getElementById('es-access-error').hidden = false;
-        trackOnce('studio_access', { step: 'error' }, 'access:error');
-      } finally { button.disabled = false; }
+      persist();
+      void flush();
+      gate.hidden = true;
+      resolve();
     });
   });
+}
+
+async function saveDraft(draft) {
+  let ctx = {};
+  try { ctx = JSON.parse(sessionStorage.getItem('grafik_ctx') || '{}'); } catch { /* sin atribución */ }
+  const response = await fetch('/api/quote-intent', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ key: draft.key, action: 'start', channel: 'estudio',
+      name: draft.name, email: draft.email, phone: draft.phone,
+      analyticsSid: sessionStorage.getItem('grafik_sid'),
+      marketingConsent: draft.marketingConsent,
+      utmSource: ctx.utm_source, utmMedium: ctx.utm_medium,
+      utmCampaign: ctx.utm_campaign, referrerHost: ctx.referrer_host,
+      device: innerWidth < 640 ? 'mobile' : innerWidth < 960 ? 'tablet' : 'desktop' }),
+  });
+  if (!response.ok) throw new Error('access save failed');
 }
 
 async function fetchCatalog() {

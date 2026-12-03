@@ -173,6 +173,39 @@ select device,
 from v_studio_sessions
 group by device;
 
+-- A2. Cohorte comparable con la línea base de noviembre: sesiones reales que
+-- vieron el acceso. Cada paso es DISTINCT sid y muestra numerador/denominador.
+-- El inicio cuenta el primer dato escrito, aunque sea incompleto. Completar
+-- significa pedido creado (studio_submit), nunca sólo abrir WhatsApp.
+-- Para el corte posterior, cambiar desde por la hora UTC del despliegue y
+-- hasta por NULL. Los valores actuales reproducen el periodo de noviembre.
+with params as (
+  select timestamptz '2026-11-01 06:00:00+00' as desde,
+         timestamptz '2026-12-01 06:00:00+00' as hasta
+), access_sessions as (
+  select distinct e.sid from public.site_events e cross join params p
+  where e.event = 'studio_access' and e.props->>'step' = 'view'
+    and e.ts >= p.desde and (p.hasta is null or e.ts < p.hasta)
+), counts as (
+  select count(*) as vieron,
+    count(*) filter (where exists (select 1 from public.site_events e
+      where e.sid=a.sid and e.event='studio_access' and e.props->>'step'='started')) as iniciaron,
+    count(*) filter (where exists (select 1 from public.site_events e
+      where e.sid=a.sid and e.event='studio_access' and e.props->>'step'='saved')) as guardaron,
+    count(*) filter (where exists (select 1 from public.site_events e
+      where e.sid=a.sid and e.event='studio_ready')) as listos,
+    count(*) filter (where exists (select 1 from public.site_events e
+      where e.sid=a.sid and e.event='studio_lowres')) as avisos_resolucion,
+    count(*) filter (where exists (select 1 from public.site_events e
+      where e.sid=a.sid and e.event='studio_submit')) as pedidos
+  from access_sessions a
+)
+select p.desde, p.hasta, vieron as denominador, iniciaron, guardaron, listos, avisos_resolucion, pedidos,
+  round(100.0 * iniciaron / nullif(vieron, 0), 1) as pct_iniciaron,
+  iniciaron >= ceil(vieron * 0.25) as meta_inicio,
+  pedidos >= 1 as meta_pedido
+from counts cross join params p;
+
 -- Fase 4: trayecto servicio -> Contacto/Estudio y solicitudes reales.
 -- Ejecutar para los siete días completos previos al martes del corte.
 -- Las vistas de Supabase son la fuente de sesiones; copiar las cifras de

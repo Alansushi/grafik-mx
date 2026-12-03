@@ -34,7 +34,10 @@ test('shared catalog request saves only after API success and supports retry', a
   expect(savedBody.items).toHaveLength(2);
   expect(savedBody.email).toBe('');
   expect(savedBody.phone).toBe('5512345678');
-  await expect(page.locator('#catalog-whatsapp')).toHaveAttribute('href', /GQ-ABCDEF0123/);
+  await expect(page.locator('#catalog-whatsapp')).toHaveAttribute('href', /GQ-ABCDEF/);
+  expect(decodeURIComponent(new URL(await page.locator('#catalog-whatsapp').getAttribute('href')).searchParams.get('text'))).not.toContain('GQ-ABCDEF0123');
+  await expect(page.locator('#quote-status')).toContainText('GQ-ABCDEF');
+  await expect(page.locator('#quote-status')).not.toContainText('GQ-ABCDEF0123');
   await page.evaluate(() => document.getElementById('catalog-whatsapp').addEventListener('click', (event) => event.preventDefault()));
   await page.locator('#catalog-whatsapp').click();
   await expect(page.locator('#catalog-whatsapp')).not.toHaveAttribute('href', /GW-/);
@@ -42,6 +45,9 @@ test('shared catalog request saves only after API success and supports retry', a
   await page.reload();
   await page.locator('#open-quote').click();
   await expect(page.locator('#quote-status')).toContainText('Solicitud guardada');
+  await expect(page.locator('#quote-status')).toContainText('GQ-ABCDEF');
+  await expect(page.locator('#quote-status')).not.toContainText('GQ-ABCDEF0123');
+  expect(JSON.parse(await page.evaluate(() => localStorage.getItem('grafik_catalog_draft_v1'))).folio).toBe('GQ-ABCDEF0123');
   await page.locator('#cart-items [data-qty]').first().fill('21');
   await page.locator('#cart-items [data-qty]').first().blur();
   await expect(page.locator('#saved-actions')).toBeHidden();
@@ -104,6 +110,23 @@ test('email request autosaves its draft and finishes with the same key', async (
   expect(calls[1].email).toBe('ana@example.com');
 });
 
+test('a saved historical catalog request still opens WhatsApp with the short reference', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!location.pathname.startsWith('/catalogos/')) return;
+    localStorage.setItem('grafik_catalog_draft_v1', JSON.stringify({
+      key: '0cde0a1e-e50a-4efc-8298-77d6b88f0061', completed: true,
+      folio: 'GQ-ABCDEF0123456789',
+      waHref: 'https://wa.me/525539014600?text=Hola%20GRAFIK%2C%20guard%C3%A9%20la%20solicitud%20GQ-ABCDEF0123456789.',
+    }));
+  });
+  await page.goto('/catalogos/agendas-2027/');
+  await page.locator('#open-quote').click();
+  const message = new URL(await page.locator('#catalog-whatsapp').getAttribute('href')).searchParams.get('text');
+  expect(message).toContain('GQ-ABCDEF');
+  expect(message).not.toContain('GQ-ABCDEF0123456789');
+  await expect(page.locator('#quote-status')).toContainText('GQ-ABCDEF');
+});
+
 test('without JavaScript a SKU link opens its original sheet in the HTML index', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
@@ -131,14 +154,29 @@ test('send list uses the form; help opens a separate GW folio without list data'
   await page.locator('#send-list').click();
   await expect(page.locator('#quote-dialog')).toBeVisible();
   await page.locator('#close-quote').click();
-  await page.locator('#catalog-help').evaluate((link) => link.addEventListener('click', (event) => event.preventDefault()));
+  const preparedMessage = new URL(await page.locator('#catalog-help').getAttribute('href')).searchParams.get('text');
+  expect(preparedMessage).toMatch(/Ref\. GW-[0-9A-F]{6}/);
+  await page.locator('#catalog-help').evaluate((link) => {
+    link.addEventListener('click', (event) => event.preventDefault());
+    link.addEventListener('auxclick', (event) => event.preventDefault());
+  });
   await page.locator('#catalog-help').click();
   const href = await page.locator('#catalog-help').getAttribute('href');
-  expect(decodeURIComponent(new URL(href).searchParams.get('text'))).toMatch(/ayuda con los catálogos.*GW-[0-9A-F]{10}/i);
+  const helpMessage = new URL(href).searchParams.get('text');
+  expect(helpMessage).toMatch(/ayuda con los catálogos.*Ref\. GW-[0-9A-F]{6}/i);
+  expect(helpMessage).not.toMatch(/GW-[0-9A-F]{10}/);
   expect(href).not.toContain('A2786');
   await expect.poll(() => requests.some((body) => body.events.some((event) => event.name === 'catalog_help_click'))).toBe(true);
   const help = requests.flatMap((body) => body.events).find((event) => event.name === 'catalog_help_click');
   expect(help.props).toEqual({ folio: expect.stringMatching(/^GW-[0-9A-F]{10}$/) });
+  expect(helpMessage).toContain(`GW-${help.props.folio.slice(3, 9)}`);
+  expect(requests.flatMap((body) => body.events).filter((event) => event.name === 'direct_whatsapp_click')).toHaveLength(0);
+  await page.locator('#catalog-help').click({ button: 'middle' });
+  await expect.poll(() => requests.flatMap((body) => body.events).filter((event) => event.name === 'catalog_help_click').length).toBe(2);
+  const middle = requests.flatMap((body) => body.events).filter((event) => event.name === 'catalog_help_click')[1];
+  const middleMessage = new URL(await page.locator('#catalog-help').getAttribute('href')).searchParams.get('text');
+  expect(middleMessage).toContain(`GW-${middle.props.folio.slice(3, 9)}`);
+  expect(requests.flatMap((body) => body.events).filter((event) => event.name === 'direct_whatsapp_click')).toHaveLength(0);
 });
 
 test('page reference thumbnails wait until the native section opens', async ({ page }) => {

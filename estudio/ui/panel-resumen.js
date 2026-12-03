@@ -73,6 +73,7 @@ export function PanelResumen({
         h('a', {
           key: 'whatsapp',
           className: 'es-btn es-btn-wa es-resumen-done-link',
+          'data-studio-whatsapp': '',
           href: submitted.whatsappUrl,
           target: '_blank',
           rel: 'noopener noreferrer',

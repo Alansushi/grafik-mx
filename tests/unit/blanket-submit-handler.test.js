@@ -15,9 +15,15 @@ function item(code, qty, path = `2026/11/${draftId}/original.jpg`) {
     logo_transform: { x: -30, y: 0, scaleX: 1.5, scaleY: 1.5, rotation: 0 } };
 }
 
-async function submit(items) {
+async function submit(items, { intentKey, intentRow, marketingConsent = false } = {}) {
   vi.stubEnv('SUPABASE_URL', 'https://supabase.test');
   vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'test-service-key');
+  if (intentKey) {
+    vi.stubEnv('QUOTE_CAPTURE_ENABLED', '1');
+    vi.stubEnv('PRIVACY_CONTROLLER', 'GRAFIK');
+    vi.stubEnv('PRIVACY_ADDRESS', 'CDMX');
+    vi.stubEnv('PRIVACY_EMAIL', 'privacidad@grafik.mx');
+  }
   const calls = [];
   vi.stubGlobal('fetch', vi.fn(async (url, options = {}) => {
     const table = new URL(url).pathname.split('/').pop();
@@ -32,9 +38,13 @@ async function submit(items) {
     if (table === 'customers') return Response.json([{ id: 'customer-id' }]);
     if (table === 'orders') return Response.json([{ id: 'order-id', short_code: 'GK-123456', public_token: 'token' }]);
     if (table === 'order_items') return Response.json([{ id: 'item-id' }]);
+    if (table === 'quote_intents') return Response.json(String(url).includes('unsubscribed_at=not.is.null')
+      ? [] : options.method === 'POST'
+      ? [{ ...body, id: 'intent-id' }] : options.method === 'PATCH'
+        ? [{ ...intentRow, ...body }] : intentRow ? [intentRow] : []);
     throw new Error(`Unexpected request: ${url}`);
   }));
-  const req = Readable.from([JSON.stringify({ draftId,
+  const req = Readable.from([JSON.stringify({ draftId, intentKey, marketingConsent,
     customer: { name: 'Ana Ruiz', email: 'ana@example.mx', phone: '5512345678' }, items })]);
   req.method = 'POST'; req.headers = {};
   const res = { status(code) { this.code = code; return this; }, json(value) { this.body = value; return this; } };
@@ -43,6 +53,24 @@ async function submit(items) {
 }
 
 describe('POST /api/submit-quote: frazadas', () => {
+  it('completa el intento parcial con el contacto validado y el pedido', async () => {
+    const intentKey = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+    const { res, calls } = await submit([item('P', 1)], { intentKey, marketingConsent: true, intentRow: {
+      id: 'intent-id', channel: 'estudio', status: 'started', email: 'ana@', name: 'A',
+    } });
+    expect(res.code).toBe(201);
+    expect(calls.find((c) => c.table === 'quote_intents' && c.method === 'PATCH')?.body)
+      .toMatchObject({ status: 'completed', order_id: 'order-id', name: 'Ana Ruiz',
+        email: 'ana@example.mx', phone: '5512345678', marketing_consent: true });
+  });
+
+  it('crea el intento completo si el guardado progresivo aún no llegó', async () => {
+    const intentKey = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+    const { res, calls } = await submit([item('P', 1)], { intentKey });
+    expect(res.code).toBe(201);
+    expect(calls.find((c) => c.table === 'quote_intents' && c.method === 'POST')?.body)
+      .toMatchObject({ client_key: intentKey, status: 'completed', order_id: 'order-id' });
+  });
   it('guarda medidas mixtas en un pedido y fija precios base sin cotización final', async () => {
     const { res, calls } = await submit([item('P', 1), item('M', 2)]);
     expect(res.code).toBe(201);
