@@ -206,6 +206,73 @@ select p.desde, p.hasta, vieron as denominador, iniciaron, guardaron, listos, av
   pedidos >= 1 as meta_pedido
 from counts cross join params p;
 
+-- A6. Embudo de Catálogos de punta a punta, comparable con la línea base del
+-- lanzamiento (22-nov al 1-dic de 2026). La cohorte son las sesiones reales
+-- que vieron la promoción; cada paso es DISTINCT sid y se muestra con su
+-- denominador. Los pasos de ventas usan la oportunidad de la solicitud guardada
+-- (quote_intents.analytics_sid) y sus cambios de etapa en sales_activity, así
+-- que sólo avanzan cuando alguien mueve la etapa en admin.grafik.mx (A1).
+-- «Cotizada en 48 h» compara la primera etapa «cotizada» contra completed_at.
+-- Un clic en WhatsApp no cuenta como solicitud ni como conversación.
+-- Excluye sesiones de QA (utm_source qa/codex_qa, utm_campaign qa_*) y los IDs
+-- de solicitudes de prueba listados en ids_prueba. Para el corte posterior,
+-- cambiar desde por la hora UTC del despliegue y hasta por NULL.
+with params as (
+  select timestamptz '2026-11-22 06:00:00+00' as desde,
+         timestamptz '2026-12-01 06:00:00+00' as hasta,
+         array[]::uuid[] as ids_prueba -- agregar aquí los IDs de futuras pruebas
+), reales as (
+  select distinct e.sid from public.site_events e cross join params p
+  where e.ts >= p.desde and (p.hasta is null or e.ts < p.hasta)
+    and not exists (select 1 from public.site_events t where t.sid = e.sid
+      and (t.utm_source ~* '^(codex_)?qa$' or t.utm_campaign ~* '^qa[_-]'))
+), expuestas as (
+  select distinct e.sid from public.site_events e
+  join reales r using (sid) cross join params p
+  where e.event = 'catalog_promo_exposure'
+    and e.ts >= p.desde and (p.hasta is null or e.ts < p.hasta)
+), solicitudes as (
+  select i.id, i.analytics_sid as sid, i.completed_at,
+         o.stage, o.amount_collected,
+         (select min(a.created_at) from public.sales_activity a
+           where a.opportunity_id = o.id and a.new_stage = 'cotizada') as cotizada_en
+  from public.quote_intents i cross join params p
+  left join public.sales_opportunities o on o.quote_intent_id = i.id
+  where i.channel = 'catalogos' and i.status = 'completed'
+    and not (i.id = any(p.ids_prueba))
+), pasos as (
+  select
+    count(*) as expuestas,
+    count(*) filter (where exists (select 1 from public.site_events s
+      where s.sid = x.sid and s.event = 'catalog_promo_click')) as clic,
+    count(*) filter (where exists (select 1 from public.site_events s
+      where s.sid = x.sid and s.event = 'catalog_open')) as abrieron,
+    count(*) filter (where exists (select 1 from public.site_events s
+      where s.sid = x.sid and s.event = 'catalog_item' and s.props->>'action' = 'add')) as seleccionaron,
+    count(*) filter (where exists (select 1 from solicitudes q where q.sid = x.sid)) as solicitud,
+    count(*) filter (where exists (select 1 from solicitudes q
+      where q.sid = x.sid and q.stage in ('contactada','cotizada','ganada'))) as contactadas,
+    count(*) filter (where exists (select 1 from solicitudes q
+      where q.sid = x.sid and q.stage in ('cotizada','ganada'))) as cotizadas,
+    count(*) filter (where exists (select 1 from solicitudes q
+      where q.sid = x.sid and q.cotizada_en <= q.completed_at + interval '48 hours')) as cotizadas_48h,
+    count(*) filter (where exists (select 1 from solicitudes q
+      where q.sid = x.sid and q.stage = 'ganada')) as ganadas,
+    coalesce(sum((select sum(q.amount_collected) from solicitudes q
+      where q.sid = x.sid and q.stage = 'ganada')), 0) as importe_cobrado
+  from expuestas x
+), directas as (
+  select count(distinct e.sid) as abrieron_sin_promocion
+  from public.site_events e join reales r using (sid) cross join params p
+  where e.event = 'catalog_open' and e.ts >= p.desde and (p.hasta is null or e.ts < p.hasta)
+    and e.sid not in (select sid from expuestas)
+)
+select p.desde, p.hasta, pasos.*, directas.abrieron_sin_promocion,
+  round(100.0 * clic / nullif(expuestas, 0), 1) as pct_clic,
+  round(100.0 * solicitud / nullif(expuestas, 0), 1) as pct_solicitud,
+  solicitud >= 1 and cotizadas_48h >= solicitud as meta_cotizadas_48h
+from pasos cross join directas cross join params p;
+
 -- Fase 4: trayecto servicio -> Contacto/Estudio y solicitudes reales.
 -- Ejecutar para los siete días completos previos al martes del corte.
 -- Las vistas de Supabase son la fuente de sesiones; copiar las cifras de

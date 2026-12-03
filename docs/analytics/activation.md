@@ -30,3 +30,13 @@ Ambos IDs están excluidos del reporte agregado en `queries.sql`. Tras la confir
 ## Corte A2 del acceso al Estudio
 
 La línea base de noviembre tiene **8 sesiones**. Tras publicar A2 y acumular sesiones reales, ejecutar la consulta «A2» de `docs/analytics/queries.sql` con el mismo criterio de sesión (`sid`), cambiando `desde` a la hora UTC del despliegue y `hasta` a `NULL`. Reportar cada resultado como **numerador/denominador**. La meta es que al menos **25 %** de quienes ven el acceso escriban un primer dato y que se cree **al menos un pedido** desde el Estudio. `studio_access` distingue visto, iniciado y guardado; `studio_ready`, `studio_lowres` y `studio_submit` miden por separado editor listo, aviso y pedido creado. Un clic en WhatsApp no cuenta como pedido ni como mensaje enviado.
+
+## Corte A6 de Catálogos
+
+La línea base del lanzamiento (22 de noviembre al 1 de diciembre de 2026, sin pruebas) es de **19 sesiones que vieron la promoción, 3 con clic, 1 solicitud y 0 cotizadas**. La consulta «A6» de `docs/analytics/queries.sql` reproduce esas cifras con los parámetros que trae y se reutiliza en cada corte cambiando `desde` por la hora UTC del corte anterior y `hasta` por `NULL`. Cada paso cuenta `DISTINCT sid` y se reporta como numerador/denominador: exposición, clic, apertura, selección, solicitud guardada, contactada, cotizada, cotizada en 48 h o menos, ganada e importe cobrado. También reporta cuántas sesiones abrieron un catálogo sin haber visto la promoción (entrada directa).
+
+- Las etapas contactada, cotizada y ganada sólo avanzan cuando alguien mueve la oportunidad en `admin.grafik.mx`; el tiempo de cotización sale de `sales_activity`. Sin ese seguimiento el embudo se queda en «solicitud».
+- La meta es que cada solicitud de catálogo tenga la primera etapa «cotizada» a 48 h o menos de `completed_at` (columna `meta_cotizadas_48h`). Con una sola solicitud real la cifra es sólo ilustrativa: reportar siempre el conteo.
+- La consulta excluye sesiones con `utm_source` `qa` o `codex_qa` y `utm_campaign` que empieza con `qa_`; agregar a `ids_prueba` los IDs de solicitudes de prueba.
+- El mensaje de WhatsApp de Catálogos lleva una referencia corta (los primeros 9 caracteres del folio, p. ej. `GQ-ABCDEF`). Para localizar la oportunidad en el panel, buscar por esa referencia; la unión del embudo se hace por `analytics_sid`, no por el texto del mensaje.
+- Un clic en WhatsApp no cuenta como solicitud ni como conversación confirmada.
