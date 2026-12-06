@@ -57,6 +57,11 @@ export function StudioApp({ catalog, stageContainer }) {
       return { name: saved?.name || '', email: saved?.email || '', phone: saved?.phone || '' };
     } catch { return { name: '', email: '', phone: '' }; }
   });
+  useEffect(() => {
+    const sync = (event) => setCustomer(event.detail);
+    document.addEventListener('gk:access-change', sync);
+    return () => document.removeEventListener('gk:access-change', sync);
+  }, []);
   const [logoError, setLogoError] = useState(null);
   const [stageBusy, setStageBusy] = useState(true);
   // Si el stage no monta, la página se veía NORMAL: controles activos, canvas
@@ -690,7 +695,10 @@ export function StudioApp({ catalog, stageContainer }) {
         isBlanket,
         breakdown, qty: piezas,
       },
-      customer, onCustomer: (k, v) => setCustomer((c) => ({ ...c, [k]: v })),
+      customer, onCustomer: (k, v) => {
+        setCustomer((c) => ({ ...c, [k]: v }));
+        document.dispatchEvent(new CustomEvent('gk:customer-change', { detail: { field: k, value: v } }));
+      },
       onSubmit, canSubmit, submitting, error: submitError,
       submitted,
     }),

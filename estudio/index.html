@@ -167,9 +167,9 @@
     </p>
 
     <section id="es-access" class="es-access" hidden aria-labelledby="es-access-title">
-      <h2 id="es-access-title">Antes de diseñar, dinos cómo contactarte</h2>
-      <p id="es-access-summary">Guardamos tus datos mientras escribes para dar seguimiento a tu cotización. Puedes diseñar aunque los dejes vacíos; al enviar te pediremos los tres datos completos.</p>
-      <p><a href="/api/privacy-notice" target="_blank" rel="noopener noreferrer">Lee el aviso de privacidad integral</a>.</p>
+      <button id="es-access-close" class="es-access-close" type="button" aria-label="Cerrar tarjeta">×</button>
+      <h2 id="es-access-title">Tus datos de contacto</h2>
+      <p id="es-access-summary">Puedes diseñar sin llenar estos datos. Te los pediremos al enviar tu cotización.</p>
       <form id="es-access-form">
         <label for="es-access-name">Nombre</label>
         <input id="es-access-name" name="name" type="text" autocomplete="name" maxlength="120" />
@@ -178,8 +178,9 @@
         <label for="es-access-phone">WhatsApp</label>
         <input id="es-access-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" />
         <label class="es-access-consent"><input id="es-access-consent" type="checkbox" /> Acepto recibir promociones por correo (opcional).</label>
-        <button type="submit" class="es-btn es-btn-wa">Entrar al Estudio</button>
+        <a href="/api/privacy-notice" target="_blank" rel="noopener noreferrer">Aviso de privacidad integral</a>
       </form>
+      <button type="submit" form="es-access-form" class="es-btn es-btn-wa es-access-start">Empezar a diseñar</button>
     </section>
     <p id="es-access-error" class="es-access-save-error" role="alert" hidden>No pudimos guardar tus datos todavía. Puedes seguir diseñando; volveremos a intentarlo.</p>
 
