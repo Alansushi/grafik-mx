@@ -31,7 +31,7 @@ async function boot() {
   // pedir el catálogo si de todos modos no hay dónde dibujar.
   if (typeof window.Konva === 'undefined') return;
 
-  await requestAccess();
+  void requestAccess();
 
   const catalog = await fetchCatalog();
   if (!catalog) return; // fetchCatalog ya dejó la página en estado de error
@@ -46,6 +46,7 @@ async function boot() {
   root.render(React.createElement(StudioApp, { catalog, stageContainer: els.stage }));
 
   setState('ready');
+  revealMobilePreview();
   maybeExposeDebugHook(catalog);
 
   // El evento se dispara tras el primer render. Los tests esperan por
@@ -56,12 +57,10 @@ async function boot() {
 
 async function requestAccess() {
   let enabled = false;
-  let privacy = null;
   try {
     const response = await fetch('/api/quote-intent');
     const data = response.ok ? await response.json() : {};
     enabled = response.ok ? data.enabled === true : true;
-    privacy = data.privacy;
   } catch { enabled = true; /* Sin red, permite capturar en la pestaña. */ }
   if (!enabled) return;
   const storageKey = 'grafik_studio_access';
@@ -69,40 +68,32 @@ async function requestAccess() {
   try { saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null'); } catch { saved = null; }
 
   const gate = document.getElementById('es-access');
-  if (privacy) document.getElementById('es-access-summary').textContent =
-    `Guardamos tus datos mientras escribes. Puedes entrar al Estudio sin completarlos; para enviar te pediremos nombre, correo y WhatsApp. ${privacy.controller}, con domicilio en ${privacy.address}, trata estos datos y tu diseño para preparar y dar seguimiento a la cotización. Orkestalo atiende las solicitudes de GRAFIK. Puedes ejercer derechos ARCO en ${privacy.email}. Las promociones requieren tu aceptación separada.`;
   const form = document.getElementById('es-access-form');
   const error = document.getElementById('es-access-error');
   const fields = ['name', 'email', 'phone'].map((field) => document.getElementById(`es-access-${field}`));
   const consent = document.getElementById('es-access-consent');
-  if (saved?.key) {
-    if (saved.pending && [saved.name, saved.email, saved.phone].some(Boolean)) {
-      // Un borrador de la pestaña sobrevive a la recarga y usa la misma clave.
-      const retry = async () => {
-        try {
-          await saveDraft(saved);
-          saved.pending = false;
-          sessionStorage.setItem(storageKey, JSON.stringify(saved));
-          error.hidden = true;
-          trackOnce('studio_access', { step: 'saved' }, 'access:saved');
-        } catch {
-          error.hidden = false;
-          setTimeout(() => void retry(), 5000);
-        }
-      };
-      void retry();
+  const draft = saved?.key ? saved : { key: crypto.randomUUID(), name: '', email: '', phone: '', marketingConsent: false, pending: false };
+  // El catálogo puede montar el resumen antes de que responda la consulta de
+  // captura. En ese intervalo el usuario ya pudo escribir allí.
+  for (const field of ['name', 'email', 'phone']) {
+    const summaryInput = document.getElementById(`es-customer-${field}`);
+    if (summaryInput && draft[field] !== summaryInput.value) {
+      draft[field] = summaryInput.value;
+      draft.pending = true;
     }
-    return;
   }
-  const draft = { key: crypto.randomUUID(), name: '', email: '', phone: '', marketingConsent: false, pending: false };
+  fields.forEach((field, i) => { field.value = draft[['name', 'email', 'phone'][i]] || ''; });
+  consent.checked = draft.marketingConsent === true;
+  sessionStorage.setItem(storageKey, JSON.stringify(draft));
   let timer;
   let writing = null;
   let dirty = false;
   const persist = () => {
-    [draft.name, draft.email, draft.phone] = fields.map((field) => field.value.trim());
+    [draft.name, draft.email, draft.phone] = fields.map((field) => field.value);
     draft.marketingConsent = consent.checked;
     draft.pending = true;
     sessionStorage.setItem(storageKey, JSON.stringify(draft));
+    document.dispatchEvent(new CustomEvent('gk:access-change', { detail: { name: draft.name, email: draft.email, phone: draft.phone } }));
   };
   const flush = async () => {
     clearTimeout(timer);
@@ -142,18 +133,29 @@ async function requestAccess() {
     field.addEventListener('change', () => { persist(); void flush(); });
     field.addEventListener('blur', () => { persist(); void flush(); });
   }
-  gate.hidden = false;
-  setState('access');
-  trackOnce('studio_access', { step: 'view' }, 'access:view');
-  await new Promise((resolve) => {
-    form.addEventListener('submit', (event) => {
-      event.preventDefault();
-      persist();
-      void flush();
-      gate.hidden = true;
-      resolve();
-    });
+  document.addEventListener('gk:customer-change', (event) => {
+    const { field, value } = event.detail;
+    const input = document.getElementById(`es-access-${field}`);
+    if (!input) return;
+    input.value = value;
+    persist();
+    clearTimeout(timer);
+    timer = setTimeout(() => void flush(), 450);
   });
+  const close = () => { gate.hidden = true; void flush(); };
+  document.getElementById('es-access-close').addEventListener('click', close);
+  form.addEventListener('submit', (event) => { event.preventDefault(); persist(); close(); });
+  if (draft.pending && [draft.name, draft.email, draft.phone].some(Boolean)) void flush();
+  if (!saved?.key) {
+    gate.hidden = false;
+    trackOnce('studio_access', { step: 'view' }, 'access:view');
+    revealMobilePreview();
+  }
+}
+
+function revealMobilePreview() {
+  if (innerWidth > 640 || els.app.dataset.state !== 'ready' || document.getElementById('es-access').hidden) return;
+  requestAnimationFrame(() => els.stage.scrollIntoView({ block: 'start' }));
 }
 
 async function saveDraft(draft) {

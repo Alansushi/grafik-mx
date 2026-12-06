@@ -1319,12 +1319,20 @@ a { color: inherit; }
     font-size: 14px;
   }
 }
-.es-access { max-width: 540px; margin: 32px auto 64px; padding: 28px; background: #181818; border: 1px solid #2e2e2e; border-radius: 12px; }
+.es-access { position: fixed; z-index: 30; left: 24px; bottom: 24px; display: flex; flex-direction: column; width: min(370px, calc(100vw - 48px)); max-height: min(680px, calc(100dvh - 48px)); padding: 22px; background: #181818; border: 1px solid #666; border-radius: 12px; box-shadow: 0 18px 50px #0009; }
 .es-access[hidden] { display: none; }
-.es-access h2 { margin: 0 0 12px; }
-.es-access form { display: grid; gap: 12px; margin-top: 20px; }
-.es-access input:not([type="checkbox"]) { width: 100%; padding: 12px; border-radius: 6px; border: 1px solid #777; font: inherit; }
+.es-access h2 { margin: 0 40px 8px 0; font-family: 'Barlow Condensed', sans-serif; font-size: 28px; line-height: 1; text-transform: uppercase; }
+.es-access p { margin: 0; color: var(--es-plata); font-size: 13px; line-height: 1.4; }
+.es-access form { display: grid; gap: 7px; min-height: 0; overflow-y: auto; margin-top: 14px; }
+.es-access-start { flex: none; margin-top: 10px; }
+.es-access input:not([type="checkbox"]) { width: 100%; min-height: 44px; padding: 9px 12px; border-radius: 6px; border: 1px solid #777; background: #fff; color: #181818; font: inherit; }
+.es-access a { color: var(--es-blanco); text-decoration: underline; text-underline-offset: 3px; }
+.es-access-close { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border: 1px solid #777; border-radius: 6px; background: transparent; color: var(--es-blanco); font-size: 28px; cursor: pointer; }
+.es-access :focus-visible { outline: 2px solid var(--es-rojo-texto); outline-offset: 2px; }
 .es-access-consent { display: flex; align-items: flex-start; gap: 8px; }
-.es-access-save-error { max-width: 540px; margin: 12px auto; padding: 12px; color: #fff; border: 1px solid var(--rojo); border-radius: 6px; }
+.es-access-save-error { position: fixed; z-index: 31; left: 24px; top: 8px; max-width: 370px; margin: 0; padding: 12px; color: #fff; background: #181818; border: 1px solid var(--rojo); border-radius: 6px; }
 .es-access-save-error[hidden] { display: none; }
-.es-app[data-state="access"] #es-skeleton, .es-app[data-state="access"] #es-main { display: none; }
+@media (max-width: 640px) {
+  .es-access { left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 46dvh; padding: 16px; }
+  .es-access-save-error { left: 8px; right: 8px; max-width: none; }
+}

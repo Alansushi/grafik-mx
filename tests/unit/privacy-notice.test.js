@@ -24,6 +24,8 @@ it('publica el aviso integral con los datos configurados y el flujo real de What
     expect(res.body).toContain('nombre, correo, teléfono y detalle');
     expect(res.body).toContain('debes enviarlo desde esa aplicación');
     expect(res.body).toContain('Las promociones requieren tu aceptación separada');
+    expect(res.body).toContain('Guardamos tus datos mientras escribes');
+    expect(res.body).toContain('Puedes entrar al Estudio sin completarlos');
     expect(res.body).toContain('Supabase');
     expect(res.body).toContain('Resend');
     expect(res.body).toContain('derechos ARCO');
