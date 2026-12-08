@@ -101,7 +101,8 @@ p{margin:0 0 14px}
 
 /* Sección con 2 fotos: 2 columnas anchas; alto uniforme = proporción de la foto más cuadrada */
 .cp-grid--duo{grid-template-columns:repeat(2,minmax(0,1fr))}
-.cp-grid--duo .cp-fig a{aspect-ratio:788/720}
+.cp-grid--duo .cp-fig a{aspect-ratio:var(--box,788/720);position:relative}
+.cp-grid--duo .cp-fig img{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:contain}
 @media(max-width:560px){.cp-grid--duo{grid-template-columns:1fr}}
 
 /* Hero: la foto resalta con entrada, flotación suave y halo rojo (sin animar opacity: no retrasa el LCP) */

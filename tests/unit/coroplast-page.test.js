@@ -56,9 +56,9 @@ describe('/coroplast/ — SEO y estructura', () => {
 describe('/coroplast/ — imágenes', () => {
   const imgs = [...HTML.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]).filter((t) => t.includes('/assets/coroplast/'));
 
-  it('usa las 13 ilustraciones únicas, cada una con width, height y alt', () => {
-    expect(imgs).toHaveLength(14); // 13 + la repetida del hero (eager)
-    expect(new Set(imgs.map((t) => t.match(/src="([^"]+)"/)[1])).size).toBe(13);
+  it('usa las 12 ilustraciones únicas, cada una con width, height y alt', () => {
+    expect(imgs).toHaveLength(13); // 12 + la repetida del hero (eager)
+    expect(new Set(imgs.map((t) => t.match(/src="([^"]+)"/)[1])).size).toBe(12);
     for (const t of imgs) {
       expect(t).toMatch(/width="\d+"/);
       expect(t).toMatch(/height="\d+"/);
@@ -121,10 +121,22 @@ describe('/coroplast/ — enlazado, sitemap y medición', () => {
     expect(css).toMatch(/prefers-reduced-motion:reduce\)\{[^}]*\.cp-hero-img \.cp-fig[^}]*animation:none/);
   });
 
-  it('el sitemap incluye /coroplast/ y las 13 imágenes', () => {
+  it('heladerías: 2 fotos grandes (sin la de vasos Frosty) y su foto retirada ya no está publicada', () => {
+    const sec = HTML.slice(HTML.indexOf('<section id="coroplast-heladerias"'));
+    const cuerpo = sec.slice(0, sec.indexOf('</section>'));
+    expect(cuerpo).toContain('class="cp-grid cp-grid--duo" style="--box:658/720"');
+    expect([...cuerpo.matchAll(/<figure class="cp-fig"/g)]).toHaveLength(2);
+    expect(HTML).not.toContain('helados-artesanales');
+    expect(leer('sitemap.xml')).not.toContain('helados-artesanales');
+    expect(existsSync(`${RAIZ}assets/coroplast/helados-artesanales.jpg`)).toBe(false);
+    // La imagen llena la caja y object-fit:contain la ajusta: así la foto vertical no se recorta (max-height:100% no resuelve con aspect-ratio).
+    expect(leer('coroplast/coroplast.css')).toMatch(/\.cp-grid--duo \.cp-fig img\{position:absolute;inset:0;width:100%;height:100%/);
+  });
+
+  it('el sitemap incluye /coroplast/ y las 12 imágenes', () => {
     const sm = leer('sitemap.xml');
     expect(sm).toContain('<loc>https://www.grafik.mx/coroplast/</loc>');
-    expect([...sm.matchAll(/assets\/coroplast\/[a-z0-9-]+\.jpg/g)]).toHaveLength(13);
+    expect([...sm.matchAll(/assets\/coroplast\/[a-z0-9-]+\.jpg/g)]).toHaveLength(12);
   });
 
   it('la landing, el SSR, la Offer y llms*.txt enlazan a /coroplast/', () => {
