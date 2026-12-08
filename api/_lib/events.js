@@ -21,6 +21,9 @@ export const CTA_IDS = [
   'nav', 'hero', 'servicios-bottom', 'contacto-card', 'contacto-form',
   'contacto-tel', 'cta-final', 'footer-tel', 'floating', 'lightbox',
   'trabajos-bottom',
+  // /coroplast/ (página por giro de negocio): se miden en v_coroplast_* (migración 20261207120000).
+  'coroplast-hero', 'coroplast-cafeterias', 'coroplast-heladerias', 'coroplast-bebidas',
+  'coroplast-comida', 'coroplast-faq', 'coroplast-final',
 ];
 
 import { LOGO_FORMATS, REJECTED_KINDS, ERROR_CODE_RE, MAX_TRACKED_QTY } from '../../estudio/lib/track-props.js';
@@ -34,6 +37,8 @@ export const CTA_KINDS = ['whatsapp', 'tel', 'form'];
  */
 export const SECTIONS = [
   'catalogos', 'crear', 'trabajos', 'estudio', 'proceso', 'servicios', 'acabados', 'faqs', 'contacto', 'cta-final', 'footer',
+  // /coroplast/
+  'coroplast-cafeterias', 'coroplast-heladerias', 'coroplast-bebidas', 'coroplast-comida', 'coroplast-faq', 'coroplast-final',
 ];
 
 /**

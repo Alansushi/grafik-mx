@@ -1,0 +1,100 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
+const leer = (r) => readFileSync(`${RAIZ}${r}`, 'utf8');
+const HTML = leer('coroplast/index.html');
+const LD = JSON.parse(HTML.match(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/)[1]);
+const decode = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+
+describe('/coroplast/ — SEO y estructura', () => {
+  it('canonical y og:url usan el host www, y no queda ningún apex', () => {
+    expect(HTML).toContain('<link rel="canonical" href="https://www.grafik.mx/coroplast/">');
+    expect(HTML).toContain('<meta property="og:url" content="https://www.grafik.mx/coroplast/">');
+    expect(HTML).not.toMatch(/https:\/\/grafik\.mx/);
+  });
+
+  it('un solo h1 y sin saltos de nivel (h1 → h2)', () => {
+    const niveles = [...HTML.matchAll(/<h([1-6])\b/g)].map((m) => +m[1]);
+    expect(niveles.filter((n) => n === 1)).toHaveLength(1);
+    for (let i = 1; i < niveles.length; i++) expect(niveles[i] - niveles[i - 1]).toBeLessThanOrEqual(1);
+  });
+
+  it('title ~50-60 y description ~150-160 caracteres', () => {
+    const t = HTML.match(/<title>([^<]+)<\/title>/)[1];
+    const d = HTML.match(/<meta name="description" content="([^"]+)"/)[1];
+    expect(t.length).toBeGreaterThanOrEqual(45);
+    expect(t.length).toBeLessThanOrEqual(62);
+    expect(d.length).toBeGreaterThanOrEqual(140);
+    expect(d.length).toBeLessThanOrEqual(165);
+  });
+
+  it('el FAQPage JSON-LD dice exactamente lo mismo que el FAQ visible', () => {
+    const faq = LD['@graph'].find((n) => n['@type'] === 'FAQPage');
+    const visibles = [...HTML.matchAll(/<summary>([\s\S]*?)<\/summary><p>([\s\S]*?)<\/p>/g)].map((m) => [decode(m[1]), decode(m[2])]);
+    expect(visibles.length).toBe(faq.mainEntity.length);
+    faq.mainEntity.forEach((q, i) => {
+      expect(q.name).toBe(visibles[i][0]);
+      expect(q.acceptedAnswer.text).toBe(visibles[i][1]);
+    });
+  });
+
+  it('no inventa datos: sin aggregateRating, priceRange, dirección, ImageGallery ni "trabajos realizados"', () => {
+    const json = JSON.stringify(LD);
+    for (const prohibido of ['aggregateRating', 'priceRange', 'PostalAddress', 'ImageGallery', '"review"']) expect(json).not.toContain(prohibido);
+    expect(HTML.toLowerCase()).not.toContain('trabajos realizados');
+  });
+});
+
+describe('/coroplast/ — imágenes', () => {
+  const imgs = [...HTML.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]).filter((t) => t.includes('/assets/coroplast/'));
+
+  it('usa las 13 ilustraciones únicas, cada una con width, height y alt', () => {
+    expect(imgs).toHaveLength(14); // 13 + la repetida del hero (eager)
+    expect(new Set(imgs.map((t) => t.match(/src="([^"]+)"/)[1])).size).toBe(13);
+    for (const t of imgs) {
+      expect(t).toMatch(/width="\d+"/);
+      expect(t).toMatch(/height="\d+"/);
+      expect(t).toMatch(/alt="[^"]{20,}"/);
+      expect(t).toContain('Ilustración de concepto');
+    }
+  });
+
+  it('todos los archivos existen (JPG completo, thumb JPG y thumb AVIF)', () => {
+    const slugs = new Set(imgs.map((t) => t.match(/thumb\/([a-z0-9-]+)\.jpg/)[1]));
+    for (const s of slugs) {
+      for (const f of [`assets/coroplast/${s}.jpg`, `assets/coroplast/thumb/${s}.jpg`, `assets/coroplast/thumb/${s}.avif`]) {
+        expect(existsSync(`${RAIZ}${f}`), f).toBe(true);
+      }
+    }
+  });
+
+  it('los giros están segmentados: 4 secciones con id propio', () => {
+    for (const g of ['cafeterias', 'heladerias', 'bebidas', 'comida']) expect(HTML).toContain(`<section id="coroplast-${g}"`);
+  });
+});
+
+describe('/coroplast/ — enlazado, sitemap y medición', () => {
+  it('todo data-cta es un enlace wa.me al número de CONFIG y carga los 3 scripts de analítica', () => {
+    const enlaces = [...HTML.matchAll(/<a\b[^>]*data-cta="([a-z-]+)"[^>]*>/g)];
+    expect(enlaces.length).toBe(7);
+    for (const [tag, id] of enlaces) expect(tag, id).toContain('href="https://wa.me/525539014600?text=');
+    for (const src of ['/vercel-analytics.js', '/_vercel/insights/script.js', '/analytics.js']) expect(HTML).toContain(`src="${src}"`);
+  });
+
+  it('el sitemap incluye /coroplast/ y las 13 imágenes', () => {
+    const sm = leer('sitemap.xml');
+    expect(sm).toContain('<loc>https://www.grafik.mx/coroplast/</loc>');
+    expect([...sm.matchAll(/assets\/coroplast\/[a-z0-9-]+\.jpg/g)]).toHaveLength(13);
+  });
+
+  it('la landing, el SSR, la Offer y llms*.txt enlazan a /coroplast/', () => {
+    const idx = leer('index.html');
+    expect(idx).toContain('href: "/coroplast/"');
+    expect(idx).toContain('<a href="/coroplast/">');
+    expect(idx).toContain('"url": "https://www.grafik.mx/coroplast/"');
+    expect(leer('llms.txt')).toContain('https://www.grafik.mx/coroplast/');
+    expect(leer('llms-full.txt')).toContain('https://www.grafik.mx/coroplast/');
+  });
+});

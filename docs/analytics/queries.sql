@@ -406,3 +406,12 @@ select a.dia, a.kind, a.aceptados, a.entregados, a.rebotes,
             then round(100.0 * a.regresos / nullif(a.aceptados, 0), 1) end as pct_regreso
 from agregado a cross join parametros p
 order by a.dia desc, a.kind;
+
+-- ── /coroplast/ (requiere la migración 20261207120000) ───────────────────────
+-- Embudo diario: visitas → vieron algún giro → clic para cotizar.
+select * from public.v_coroplast_funnel limit 30;
+-- Rendimiento por CTA/giro sobre quien pudo verlo.
+select * from public.v_coroplast_cta_exposure;
+-- De dónde llegan (incluye tráfico de buscadores/IA).
+select coalesce(referrer_host, '(directo)') as fuente, count(*) as sesiones, count(*) filter (where tuvo_cta) as con_clic
+from public.v_coroplast_sessions group by 1 order by 2 desc;

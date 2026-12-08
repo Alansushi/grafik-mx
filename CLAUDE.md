@@ -108,6 +108,13 @@ esta lista, no sólo el punto que motivó el cambio:
   la fecha ("Última actualización" / "Last-Updated") en AMBOS archivos cuando cambie el
   contenido que describen — hay 4 ocurrencias de la fecha entre los dos archivos, no una.
 
+## `/coroplast/` — ideas de figuras en coroplast por giro (dic 2026)
+
+Página estática (HTML + `coroplast.css` + `coroplast.js`, sin React) con 13 **ilustraciones de concepto generadas con IA** (no son trabajos entregados) segmentadas en Cafeterías · Heladerías · Bebidas · Comida rápida/postres. **Regla dura:** nunca presentarlas como "trabajos realizados" ni meterlas en `ImageGallery`; cada imagen lleva la etiqueta visible "Ilustración de concepto". Si llegan fotos reales de coroplast, van a Trabajos (pipeline normal).
+- Imágenes en `assets/coroplast/` (JPG 1100 + `thumb/` AVIF/JPG a 720 de alto, mismo pipeline `sips`). El HTML se generó con un script puntual; edítalo a mano (FAQ visible = `FAQPage` JSON-LD, lo valida `tests/unit/coroplast-page.test.js`).
+- Medición: 7 `data-cta` `coroplast-*` en `CTA_IDS` y 6 secciones `coroplast-*` en `SECTIONS`. Migración `20261207120000_coroplast_funnel.sql` (la aplica el dueño): excluye `/coroplast%` de `v_sessions` y crea `v_coroplast_sessions`, `v_coroplast_funnel`, `v_coroplast_cta_exposure` (su `mapa` se cruza en tests 33-34). `v_cta_exposure` sigue siendo solo del sitio.
+- Enlazada desde la tarjeta de coroplast de Productos (`href: "/coroplast/"`, ya no preselecciona el formulario), `.ssr-fallback`, `Offer.url`, `sitemap.xml` y `llms*.txt`.
+
 ## Analítica
 
 Mide cuántas sesiones terminan en un clic para cotizar. Dos fuentes: **Vercel Web Analytics**
