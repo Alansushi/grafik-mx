@@ -3,7 +3,7 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://www.grafik.mx/</loc>
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <image:image>
       <image:loc>https://www.grafik.mx/assets/trabajos/boletos-vip-holo.jpg</image:loc>
       <image:caption>Boletos VIP con sello holográfico, folio consecutivo y desprendible, recién cortados en guillotina</image:caption>
@@ -127,6 +127,62 @@
     <image:image>
       <image:loc>https://www.grafik.mx/assets/trabajos/portarretrato-3d-perro.jpg</image:loc>
       <image:caption>Portarretrato 3D modelo perro con orejas caídas, flores naranjas y detalles morados, fabricado por GRAFIK</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.grafik.mx/coroplast/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <image:image>
+      <image:loc>https://www.grafik.mx/assets/coroplast/cafe-croissant.jpg</image:loc>
+      <image:caption>Ilustración de concepto: hombre sonriente con un vaso de café helado y un croissant gigantes de coroplast</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://www.grafik.mx/assets/coroplast/cafe-granos.jpg</image:loc>
+      <image:caption>Ilustración de concepto: hombre con un vaso de café helado y granos de café gigantes de coroplast</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://www.grafik.mx/assets/coroplast/cafe-antojos-collage.jpg</image:loc>
+      <image:caption>Ilustración de concepto: collage de cuatro cuadros con vasos de café, frappés, crepa y croissant gigantes de coroplast</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://www.grafik.mx/assets/coroplast/cafeterias-calidas-collage.jpg</image:loc>
+      <image:caption>Ilustración de concepto: collage de cuatro cuadros con personas y figuras gigantes de bebidas y postres en cafeterías ambientadas</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://www.grafik.mx/assets/coroplast/helados-artesanales.jpg</image:loc>
+      <image:caption>Ilustración de concepto: mujer con dos vasos gigantes de coroplast, uno de helado de fresa y otro de malteada con galleta</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://www.grafik.mx/assets/coroplast/hombre-helado.jpg</image:loc>
+      <image:caption>Ilustración de concepto: hombre sonriente con un cono de helado de tres bolas gigante de coroplast</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://www.grafik.mx/assets/coroplast/mujer-paleta.jpg</image:loc>
+      <image:caption>Ilustración de concepto: mujer sonriente con una paleta helada de fruta gigante y una estrella de coroplast</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://www.grafik.mx/assets/coroplast/mujer-cafe-helado.jpg</image:loc>
+      <image:caption>Ilustración de concepto: mujer sonriente con un frappé de caramelo gigante de coroplast</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://www.grafik.mx/assets/coroplast/bebidas-fresa-chocolate.jpg</image:loc>
+      <image:caption>Ilustración de concepto: mujer con dos vasos gigantes de coroplast, uno de fresa y otro de chocolate con galleta</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://www.grafik.mx/assets/coroplast/bebidas-postres-collage.jpg</image:loc>
+      <image:caption>Ilustración de concepto: collage de cuatro cuadros con frappés, limonada, helados y café gigantes de coroplast</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://www.grafik.mx/assets/coroplast/bebidas-vibrante-collage.jpg</image:loc>
+      <image:caption>Ilustración de concepto: collage de cuatro cuadros con café helado, latte, smoothie, limonada y helado gigantes de coroplast</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://www.grafik.mx/assets/coroplast/comida-rapida-collage.jpg</image:loc>
+      <image:caption>Ilustración de concepto: collage de cuatro cuadros con café, rol de canela, helados, bubble tea, hamburguesa y papas gigantes de coroplast</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://www.grafik.mx/assets/coroplast/hamburguesa-postres-collage.jpg</image:loc>
+      <image:caption>Ilustración de concepto: collage de cuatro cuadros con hamburguesa, bebidas y postres gigantes de coroplast</image:caption>
     </image:image>
   </url>
   <url>

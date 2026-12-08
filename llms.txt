@@ -7,7 +7,7 @@ Datos de la entidad:
 - Sitio: https://www.grafik.mx/
 - Ubicación y zona de servicio: Ciudad de México y área metropolitana; entrega a domicilio o recogida del pedido
 - Contacto: WhatsApp https://wa.me/525539014600 · Teléfono +52 55 3901 4600
-- Última actualización: 2026-11-22
+- Última actualización: 2026-12-07
 - Documento extendido: https://www.grafik.mx/llms-full.txt
 
 ## Servicios
@@ -21,7 +21,7 @@ Datos de la entidad:
 - [Stickers](https://www.grafik.mx/#servicios): impresos y troquelados con tu diseño.
 - [Tarjetas de presentación](https://www.grafik.mx/#servicios): a frente y reverso.
 - [Caballetes](https://www.grafik.mx/#servicios): publicitarios, listos para colocar.
-- [Figuras en coroplast](https://www.grafik.mx/#servicios): recortadas a la forma de tu diseño.
+- [Figuras en coroplast](https://www.grafik.mx/coroplast/): recortadas a la forma de tu diseño; página con ideas ilustrativas por giro (cafeterías, heladerías, bebidas, comida rápida y postres). Las imágenes son ilustraciones de concepto, no trabajos entregados.
 - [Impresión 3D](https://www.grafik.mx/#servicios): piezas a medida sujetas a evaluación por WhatsApp; también portarretratos de calavera, gato y perro.
 
 ## Trabajos reales

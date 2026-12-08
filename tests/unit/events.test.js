@@ -194,19 +194,27 @@ describe('events.js — geo, hosts y bots', () => {
 describe('events.js — sincronía con index.html', () => {
   const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
   const HTML = readFileSync(`${RAIZ}index.html`, 'utf8');
+  // /coroplast/ es una página estática aparte: sus CTA (prefijo `coroplast-`) viven ahí y no en index.html.
+  const HTML_COROPLAST = readFileSync(`${RAIZ}coroplast/index.html`, 'utf8');
+  const PROPIOS = (id) => !id.startsWith('coroplast-');
 
   // El formulario no es un enlace: emite su evento a mano desde handleSubmit.
   const manuales = [...HTML.matchAll(/grafikTrack\(\s*'cta_click'\s*,\s*\{\s*cta_id:\s*'([a-z-]+)'/g)].map((m) => m[1]);
   const marcados = [...HTML.matchAll(/data-cta="([a-z-]+)"/g)].map((m) => m[1]);
 
+  const marcadosCoroplast = [...HTML_COROPLAST.matchAll(/data-cta="([a-z-]+)"/g)].map((m) => m[1]);
+
   it('18. cada data-cta del HTML existe en CTA_IDS', () => {
-    for (const id of [...marcados, ...manuales]) expect(CTA_IDS).toContain(id);
+    for (const id of [...marcados, ...manuales, ...marcadosCoroplast]) expect(CTA_IDS).toContain(id);
   });
 
   it('19. cada CTA_IDS está marcado en el HTML (ninguno queda sin medir) y no hay repetidos', () => {
     const todos = [...marcados, ...manuales];
     expect(new Set(todos).size).toBe(todos.length);
-    expect([...todos].sort()).toEqual([...CTA_IDS].sort());
+    expect([...todos].sort()).toEqual(CTA_IDS.filter(PROPIOS).sort());
+    // Los de /coroplast/ también: ninguno repetido y ninguno sin marcar.
+    expect(new Set(marcadosCoroplast).size).toBe(marcadosCoroplast.length);
+    expect([...marcadosCoroplast].sort()).toEqual(CTA_IDS.filter((id) => !PROPIOS(id)).sort());
   });
 
   it('20. todo enlace con data-cta lleva un href que el cliente sabe clasificar (wa.me o tel:)', () => {
@@ -307,7 +315,7 @@ describe('events.js — sincronía de la Fase 2 con index.html', () => {
     const marcadas = [...REACT.matchAll(/data-section="([a-z-]+)"/g)].map((m) => m[1]);
     const todas = [...ids, ...marcadas];
     expect(new Set(todas).size).toBe(todas.length);
-    expect([...todas].sort()).toEqual([...SECTIONS].sort());
+    expect([...todas].sort()).toEqual(SECTIONS.filter((id) => !id.startsWith('coroplast-')).sort());
   });
 
   it('30. los hooks de las interacciones secundarias siguen presentes en el marcado', () => {
@@ -327,8 +335,8 @@ describe('events.js — sincronía con la migración 0011', () => {
   const mapa = [...SQL.matchAll(/\('([a-z-]+)',\s*(null|'[a-z-]+'),\s*(?:true|false)\)/g)]
     .map((m) => ({ cta: m[1], seccion: m[2] === 'null' ? null : m[2].slice(1, -1) }));
 
-  it('31. el `mapa` de v_cta_exposure contiene exactamente los CTA_IDS', () => {
-    expect(mapa.map((m) => m.cta).sort()).toEqual([...CTA_IDS].sort());
+  it('31. el `mapa` de v_cta_exposure contiene exactamente los CTA_IDS del sitio (sin los de /coroplast/)', () => {
+    expect(mapa.map((m) => m.cta).sort()).toEqual(CTA_IDS.filter((id) => !id.startsWith('coroplast-')).sort());
   });
 
   it('32. toda sección del `mapa` existe en SECTIONS (si no, su exposición sería 0 %)', () => {
@@ -530,5 +538,23 @@ describe('tráfico de prueba', () => {
   it('18. reconoce fuentes y campañas de QA, y no confunde campañas reales', () => {
     for (const ctx of [{ utm_source: 'codex_qa' }, { utm_source: 'QA' }, { utm_campaign: 'qa_auditoria_2026_12' }, { utm_campaign: 'QA-revision' }]) expect(isTestTraffic(ctx)).toBe(true);
     for (const ctx of [{ utm_source: 'chatgpt.com' }, { utm_source: 'qatar' }, { utm_campaign: 'qatar_promo' }, { utm_campaign: 'navidad-2026' }, {}, null, undefined]) expect(isTestTraffic(ctx)).toBe(false);
+  });
+});
+
+// /coroplast/ tiene su propio `mapa` (v_coroplast_cta_exposure) en la migración 20261207120000.
+describe('events.js — sincronía de /coroplast/ con su migración', () => {
+  const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
+  const SQL = readFileSync(`${RAIZ}supabase/migrations/20261207120000_coroplast_funnel.sql`, 'utf8');
+  const mapa = [...SQL.matchAll(/\('(coroplast-[a-z-]+)',\s*(null|'[a-z-]+')\)/g)]
+    .map((m) => ({ cta: m[1], seccion: m[2] === 'null' ? null : m[2].slice(1, -1) }));
+
+  it('33. el `mapa` de v_coroplast_cta_exposure contiene exactamente los CTA_IDS coroplast-*', () => {
+    expect(mapa.map((m) => m.cta).sort()).toEqual(CTA_IDS.filter((id) => id.startsWith('coroplast-')).sort());
+  });
+
+  it('34. toda sección de ese `mapa` existe en SECTIONS', () => {
+    for (const { cta, seccion } of mapa) {
+      if (seccion !== null) expect(SECTIONS, `cta ${cta}`).toContain(seccion);
+    }
   });
 });

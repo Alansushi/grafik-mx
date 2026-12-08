@@ -167,7 +167,7 @@
         { "@type": "Offer", "itemOffered": { "@type": "Service", "provider": { "@id": "https://www.grafik.mx/#business" }, "name": "Stickers", "description": "Stickers impresos y troquelados con tu diseño, para producto, empaque, promociones y eventos." }},
         { "@type": "Offer", "itemOffered": { "@type": "Service", "provider": { "@id": "https://www.grafik.mx/#business" }, "name": "Tarjetas de presentación", "description": "Tarjetas de presentación impresas con tu diseño, a frente y reverso." }},
         { "@type": "Offer", "itemOffered": { "@type": "Service", "provider": { "@id": "https://www.grafik.mx/#business" }, "name": "Caballetes", "description": "Caballetes publicitarios con tu diseño impreso, listos para colocar a la entrada de tu negocio o evento." }},
-        { "@type": "Offer", "itemOffered": { "@type": "Service", "provider": { "@id": "https://www.grafik.mx/#business" }, "name": "Figuras en coroplast", "description": "Figuras e impresiones recortadas en coroplast con la forma de tu diseño, ideales para eventos, tiendas y fotos." }},
+        { "@type": "Offer", "itemOffered": { "@type": "Service", "provider": { "@id": "https://www.grafik.mx/#business" }, "name": "Figuras en coroplast", "url": "https://www.grafik.mx/coroplast/", "description": "Figuras e impresiones recortadas en coroplast con la forma de tu diseño, ideales para eventos, tiendas y fotos." }},
         { "@type": "Offer", "itemOffered": { "@type": "Service", "provider": { "@id": "https://www.grafik.mx/#business" }, "name": "Impresión 3D", "description": "Fabricación de piezas 3D a medida, sujetas a evaluación y cotización por WhatsApp. También ofrecemos portarretratos 3D de calavera, gato y perro." }}
       ]
     }
@@ -478,7 +478,7 @@
             <li><strong>Stickers en CDMX</strong> — Stickers impresos y troquelados con tu diseño, para producto, empaque, promociones y eventos.</li>
             <li><strong>Tarjetas de presentación en CDMX</strong> — Tarjetas impresas con tu diseño, a frente y reverso.</li>
             <li><strong>Caballetes publicitarios en CDMX</strong> — Caballetes con tu diseño impreso, listos para colocar a la entrada de tu negocio o evento.</li>
-            <li><strong>Figuras en coroplast en CDMX</strong> — Figuras e impresiones recortadas en coroplast con la forma de tu diseño, ideales para eventos, tiendas y fotos.</li>
+            <li><strong>Figuras en coroplast en CDMX</strong> — Figuras e impresiones recortadas en coroplast con la forma de tu diseño, ideales para eventos, tiendas y fotos. <a href="/coroplast/">Ver ideas de figuras en coroplast por giro de negocio</a>.</li>
             <li><strong>Impresión 3D en CDMX</strong> — Fabricamos piezas a medida previa evaluación de tu proyecto por WhatsApp. También ofrecemos portarretratos 3D de calavera, gato y perro.</li>
           </ul>
           <table>
@@ -1016,7 +1016,7 @@
           tags: ["Para tu negocio", "Listos para colocar"] },
         { t: "Figuras en coroplast", servicio: "Figuras en coroplast", slug: "figura-coroplast-just-married",
           d: "Figuras e impresiones recortadas en coroplast con la forma de tu diseño. Ideales para eventos, tiendas y fotos.",
-          tags: ["Coroplast", "Recorte a la forma"] },
+          tags: ["Coroplast", "Ideas por giro"], href: "/coroplast/" },
         { t: "Impresión 3D", servicio: "Impresión 3D", ico: "i-promo",
           d: "Piezas a medida sujetas a evaluación. También fabricamos portarretratos 3D de calavera, gato y perro.",
           tags: ["Piezas a medida", "Portarretratos 3D"] },
@@ -1033,7 +1033,7 @@
             </div>
             <div className="cp-prod-grid">
               {items.map(i => (
-                <a key={i.t} href="#contacto" className="cp-prod" data-service-contact={i.servicio} onClick={pickIntent({ servicio: i.servicio })}>
+                <a key={i.t} href={i.href || "#contacto"} className="cp-prod" data-service-contact={i.href ? undefined : i.servicio} onClick={i.href ? undefined : pickIntent({ servicio: i.servicio })}>
                   <span className="cp-prod-media">
                     {i.slug
                       ? <Pic slug={i.slug} decor />
