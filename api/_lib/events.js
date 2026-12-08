@@ -23,7 +23,7 @@ export const CTA_IDS = [
   'trabajos-bottom',
   // /coroplast/ (página por giro de negocio): se miden en v_coroplast_* (migración 20261207120000).
   'coroplast-hero', 'coroplast-cafeterias', 'coroplast-heladerias', 'coroplast-bebidas',
-  'coroplast-comida', 'coroplast-faq', 'coroplast-final',
+  'coroplast-comida', 'coroplast-faq', 'coroplast-final', 'coroplast-flotante',
 ];
 
 import { LOGO_FORMATS, REJECTED_KINDS, ERROR_CODE_RE, MAX_TRACKED_QTY } from '../../estudio/lib/track-props.js';

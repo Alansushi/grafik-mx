@@ -41,7 +41,10 @@ p{margin:0 0 14px}
 .cp-index ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px}
 .cp-index a{display:inline-block;padding:8px 16px;border:1px solid var(--plata);text-decoration:none;font-weight:600}
 .cp-index a:hover,.cp-index a:focus-visible{background:var(--blanco);color:var(--negro)}
-.cp-hero-img{margin-top:36px;max-width:640px}
+.cp-hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:48px;align-items:start}
+.cp-hero-grid h1{font-size:clamp(34px,4.4vw,60px);max-width:none}
+.cp-hero-img{margin:0;position:sticky;top:96px}
+.cp-lead--head{font-size:clamp(22px,2.6vw,28px);font-weight:600;line-height:1.25;color:#fff;margin-bottom:12px}
 .cp-giro{padding:64px 0;border-top:1px solid var(--line)}
 .cp-giro:nth-of-type(even){background:var(--carbon)}
 .cp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px;margin-top:28px;align-items:start}
@@ -66,7 +69,7 @@ p{margin:0 0 14px}
 .cp-final{padding:72px 0;background:linear-gradient(115deg,#2a1719,var(--carbon) 60%);border-top:1px solid var(--line)}
 .cp-small{font-size:15px;color:var(--plata);margin-top:22px}
 .cp-small a{color:var(--blanco)}
-.cp-foot{padding:32px 0 56px;border-top:1px solid var(--line);color:var(--plata)}
+.cp-foot{padding:32px 0 120px;border-top:1px solid var(--line);color:var(--plata)}
 .cp-foot a{color:var(--blanco)}
 .cp-zoom{width:min(94vw,980px);max-height:94vh;padding:12px;background:var(--carbon);color:var(--blanco);border:1px solid var(--plata)}
 .cp-zoom::backdrop{background:rgba(0,0,0,.85)}
@@ -74,5 +77,24 @@ p{margin:0 0 14px}
 .cp-zoom p{margin:10px 0 0;text-align:center;font-size:15px}
 .cp-zoom form{position:absolute;right:8px;top:8px}
 .cp-zoom-x{width:44px;height:44px;font-size:28px;background:var(--negro);color:#fff;border:1px solid var(--plata);cursor:pointer}
+@media(max-width:900px){.cp-hero-grid{grid-template-columns:1fr;gap:32px}.cp-hero-img{position:static}.cp-foot{padding-bottom:max(208px,calc(192px + env(safe-area-inset-bottom)))}}
 @media(max-width:700px){.cp-head{padding:8px 14px}.cp-head nav{gap:12px;font-size:15px}.cp-brand{font-size:24px}.cp-hero,.cp-giro,.cp-como,.cp-faqs,.cp-final{padding-top:44px;padding-bottom:44px}.cp-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}.cp-btn{width:100%;justify-content:center}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+/* Botón flotante de WhatsApp (mismo diseño que la landing; esta página no importa styles.css) */
+.floating-wa-wrap{position:fixed;bottom:24px;right:24px;z-index:50;display:flex;flex-direction:column;align-items:flex-end;gap:14px}
+.floating-wa{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:64px;padding:0 28px 0 22px;background:var(--wa);color:#0A0A0A;font:700 17px/1 Barlow,Arial,sans-serif;letter-spacing:.01em;border:2px solid rgba(255,255,255,.28);border-radius:999px;box-shadow:0 10px 28px rgba(37,211,102,.38),0 4px 0 rgba(0,0,0,.3);text-decoration:none;transition:transform .12s,box-shadow .12s}
+.floating-wa::before{content:"";position:absolute;inset:-2px;border-radius:inherit;border:2px solid var(--wa);opacity:0;animation:wa-ring 2.6s ease-out infinite;pointer-events:none}
+@keyframes wa-ring{0%{transform:scale(1);opacity:.65}100%{transform:scale(1.22,1.5);opacity:0}}
+.floating-wa:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(37,211,102,.46),0 4px 0 rgba(0,0,0,.3)}
+.floating-wa-text{white-space:nowrap}
+.floating-wa:focus-visible,.wa-bubble-close:focus-visible{outline:2px solid var(--blanco);outline-offset:2px;box-shadow:0 0 0 4px var(--negro)}
+.wa-bubble{position:relative;display:flex;align-items:center;gap:10px;max-width:min(320px,calc(100vw - 48px));min-height:52px;padding:14px 48px 14px 16px;background:var(--blanco);color:var(--negro);font:700 16px/1.3 Barlow,Arial,sans-serif;cursor:pointer;box-shadow:3px 3px 0 rgba(0,0,0,.35);transform-origin:bottom right;animation:wa-pop .45s cubic-bezier(.34,1.56,.64,1) both}
+.wa-bubble[hidden]{display:none}
+.wa-bubble::after{content:"";position:absolute;right:22px;bottom:-8px;width:16px;height:16px;background:var(--blanco);transform:rotate(45deg)}
+.wa-bubble-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--wa)}
+.wa-bubble-close{position:absolute;top:0;right:0;width:44px;height:100%;min-height:44px;padding:0 0 0 8px;display:flex;align-items:center;justify-content:center;border:none;background:transparent;color:#555;font-size:20px;line-height:1;cursor:pointer}
+.wa-bubble-close:hover{color:var(--negro)}
+@keyframes wa-pop{from{opacity:0;transform:translateY(10px) scale(.85)}to{opacity:1;transform:none}}
+@media(max-width:700px){.floating-wa{min-height:56px;padding:0 22px 0 18px;font-size:15.5px;gap:10px}.floating-wa svg{width:26px;height:26px}.floating-wa-wrap{bottom:calc(14px + env(safe-area-inset-bottom,0px));right:14px}}
+@media(prefers-reduced-motion:reduce){.wa-bubble,.floating-wa::before{animation:none}}

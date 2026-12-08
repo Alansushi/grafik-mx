@@ -544,7 +544,8 @@ describe('tráfico de prueba', () => {
 // /coroplast/ tiene su propio `mapa` (v_coroplast_cta_exposure) en la migración 20261207120000.
 describe('events.js — sincronía de /coroplast/ con su migración', () => {
   const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
-  const SQL = readFileSync(`${RAIZ}supabase/migrations/20261207120000_coroplast_funnel.sql`, 'utf8');
+  // La definición vigente del `mapa` es la de la migración más reciente que redefine la vista.
+  const SQL = readFileSync(`${RAIZ}supabase/migrations/20261208120000_coroplast_flotante.sql`, 'utf8');
   const mapa = [...SQL.matchAll(/\('(coroplast-[a-z-]+)',\s*(null|'[a-z-]+')\)/g)]
     .map((m) => ({ cta: m[1], seccion: m[2] === 'null' ? null : m[2].slice(1, -1) }));
 

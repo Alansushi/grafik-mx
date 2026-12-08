@@ -84,9 +84,32 @@ describe('/coroplast/ — imágenes', () => {
 describe('/coroplast/ — enlazado, sitemap y medición', () => {
   it('todo data-cta es un enlace wa.me al número de CONFIG y carga los 3 scripts de analítica', () => {
     const enlaces = [...HTML.matchAll(/<a\b[^>]*data-cta="([a-z-]+)"[^>]*>/g)];
-    expect(enlaces.length).toBe(7);
+    expect(enlaces.length).toBe(8);
     for (const [tag, id] of enlaces) expect(tag, id).toContain('href="https://wa.me/525539014600?text=');
     for (const src of ['/vercel-analytics.js', '/_vercel/insights/script.js', '/analytics.js']) expect(HTML).toContain(`src="${src}"`);
+  });
+
+  it('todos los mensajes de WhatsApp son específicos de coroplast y traen campos para ordenar la cotización', () => {
+    const urls = [...HTML.matchAll(/href="(https:\/\/wa\.me\/525539014600\?text=[^"]+)"/g)].map((m) => m[1]);
+    expect(urls.length).toBe(8);
+    for (const u of urls) {
+      const texto = decodeURIComponent(new URL(u).searchParams.get('text'));
+      expect(texto.toLowerCase(), texto).toContain('coroplast');
+    }
+    const hero = decodeURIComponent(HTML.match(/data-cta="coroplast-hero" href="[^"?]+\?text=([^"]+)"/)[1]);
+    for (const campo of ['Giro de mi negocio', 'Cantidad aproximada', 'Fecha en que lo necesito']) expect(hero).toContain(campo);
+  });
+
+  it('el botón flotante de WhatsApp existe y mide con coroplast-flotante', () => {
+    expect(HTML).toMatch(/<a class="floating-wa"[^>]*data-cta="coroplast-flotante"/);
+    expect(HTML).toContain('/defs.svg#i-wa');
+  });
+
+  it('el hero usa el texto nuevo, en dos columnas, y la definición de entidad sigue en la página', () => {
+    expect(HTML).toContain('Convierte a tus clientes en protagonistas de tu publicidad.');
+    expect(HTML).toContain('class="cp-wrap cp-hero-grid"');
+    expect(HTML).toContain('GRAFIK es una imprenta y agencia de publicidad en Ciudad de México');
+    expect(HTML.indexOf('cp-hero-text')).toBeLessThan(HTML.indexOf('class="cp-hero-img"'));
   });
 
   it('el sitemap incluye /coroplast/ y las 13 imágenes', () => {
