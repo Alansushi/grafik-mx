@@ -40,6 +40,12 @@ describe('/coroplast/ — SEO y estructura', () => {
     });
   });
 
+  it('el aviso sigue diciendo "ilustraciones de concepto" sin la frase "no son trabajos entregados"', () => {
+    const nota = HTML.match(/<p class="cp-note"[^>]*>([\s\S]*?)<\/p>/)[1];
+    expect(nota).toContain('ilustraciones de concepto');
+    expect(nota).not.toContain('no son trabajos entregados');
+  });
+
   it('no inventa datos: sin aggregateRating, priceRange, dirección, ImageGallery ni "trabajos realizados"', () => {
     const json = JSON.stringify(LD);
     for (const prohibido of ['aggregateRating', 'priceRange', 'PostalAddress', 'ImageGallery', '"review"']) expect(json).not.toContain(prohibido);
