@@ -646,35 +646,98 @@
       window.dispatchEvent(new CustomEvent('grafik:intent', { detail }));
 
     /* ── Hero C+ (Proof First) ──────────────── */
-    /* Las fotos del hero son variantes de 1000 px (AVIF + JPEG) de assets/hero/. */
+    /* Las fotos del hero son variantes de ~1000 px (AVIF + JPEG) de assets/hero/. Cada lugar del collage
+       tiene dos fotos que rotan (la 2.ª se carga hasta después del evento load, para no competir con el LCP).
+       Las dos de coroplast son ILUSTRACIONES de concepto, no trabajos entregados: su etiqueta lo dice. */
     const HERO_PHOTOS = {
-      main:   { base: "/assets/hero/brazaletes-morelos",           w: 990, w2: 633, sizes: "(min-width: 961px) 400px, 88vw", h: 1000, alt: "Diez brazaletes Tyvek de colores con logotipos institucionales y folio consecutivo" },
-      figura: { base: "/assets/hero/figura-coroplast-just-married", w: 800, w2: 512, sizes: "(min-width: 961px) 200px, 62vw", h: 1000, alt: "Figura impresa y recortada en coroplast con la forma de una pareja en moto y letrero Just Married" },
-      boletos:{ base: "/assets/hero/boletos-texmola",               w: 716, w2: 458, sizes: "(min-width: 961px) 250px, 76vw", h: 1000, alt: "Pila de boletos con sello holográfico de seguridad, preventa y folio consecutivo" },
-      zonas:  { base: "/assets/hero/brazaletes-toluca",             w: 562, w2: 360, sizes: "(min-width: 961px) 170px, 56vw", h: 1000, alt: "Brazaletes Tyvek full color por zonas: Invitados, Prensa, Acceso total y Staff" },
+      main: [
+        { base: "/assets/hero/brazaletes-morelos",           w: 990,  w2: 633, sizes: "(min-width: 961px) 400px, 88vw", h: 1000, tag: "Tyvek full color", alt: "Diez brazaletes Tyvek de colores con logotipos institucionales y folio consecutivo" },
+        { base: "/assets/hero/cafe-croissant",               w: 1000, w2: 640, sizes: "(min-width: 961px) 400px, 88vw", h: 666,  tag: "Ilustración · Coroplast", alt: "Ilustración de concepto: hombre sonriente con un vaso de café helado y un croissant gigantes de coroplast" },
+      ],
+      figura: [
+        { base: "/assets/hero/figura-coroplast-just-married", w: 800,  w2: 512, sizes: "(min-width: 961px) 200px, 62vw", h: 1000, tag: "Coroplast", alt: "Figura impresa y recortada en coroplast con la forma de una pareja en moto y letrero Just Married" },
+        { base: "/assets/hero/hombre-helado",                 w: 800,  w2: 512, sizes: "(min-width: 961px) 200px, 62vw", h: 1200, tag: "Ilustración · Coroplast", alt: "Ilustración de concepto: hombre sonriente con un cono de helado de tres bolas gigante de coroplast", pos: "50% 40%" },
+      ],
+      boletos: [
+        { base: "/assets/hero/boletos-texmola",               w: 716,  w2: 458, sizes: "(min-width: 961px) 250px, 76vw", h: 1000, tag: "Holográfico", alt: "Pila de boletos con sello holográfico de seguridad, preventa y folio consecutivo" },
+        { base: "/assets/hero/boletos-vip-holo",              w: 800,  w2: 512, sizes: "(min-width: 961px) 250px, 76vw", h: 800,  tag: "Boletos VIP", alt: "Boletos VIP con sello holográfico, código de barras y folio consecutivo junto a una pila de boletos", pos: "50% 62%" },
+      ],
+      zonas: [
+        { base: "/assets/hero/brazaletes-toluca",             w: 562,  w2: 360, sizes: "(min-width: 961px) 170px, 56vw", h: 1000, tag: "Por zonas", alt: "Brazaletes Tyvek full color por zonas: Invitados, Prensa, Acceso total y Staff" },
+        { base: "/assets/hero/anuncio-luminoso",              w: 800,  w2: 512, sizes: "(min-width: 961px) 170px, 56vw", h: 843,  tag: "Anuncio luminoso", alt: "Anuncio luminoso circular con el logotipo E&M Affinity Studio impreso a todo color" },
+      ],
+    };
+    const HERO_FLIP_MS = 7200;
+    // Primer cambio de cada lugar tras armar el collage; el escalonado (1.8 s) hace que siempre se mueva algo.
+    const HERO_FLIP_DELAY = { main: 3500, figura: 5300, boletos: 7100, zonas: 8900 };
+
+    /* Arma la rotación tras `load` (+1.5 s) y la pausa con hover/foco, pestaña oculta o hero fuera de pantalla.
+       Con prefers-reduced-motion el collage queda estático (no se arma). */
+    const useHeroCarousel = () => {
+      const [armed, setArmed] = useState(false);
+      const [paused, setPaused] = useState(false);
+      React.useEffect(() => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        let t, hovered = false, inView = true;
+        const arm = () => { t = setTimeout(() => setArmed(true), 1500); };
+        if (document.readyState === 'complete') arm(); else window.addEventListener('load', arm, { once: true });
+        const sync = () => setPaused(hovered || !inView || document.hidden);
+        const art = document.querySelector('.cp-hero-art');
+        const over = () => { hovered = true; sync(); };
+        const out = () => { hovered = false; sync(); };
+        art?.addEventListener('mouseenter', over); art?.addEventListener('mouseleave', out);
+        art?.addEventListener('focusin', over);    art?.addEventListener('focusout', out);
+        document.addEventListener('visibilitychange', sync);
+        let io;
+        if (art && 'IntersectionObserver' in window) {
+          io = new IntersectionObserver(([e]) => { inView = e.isIntersecting; sync(); });
+          io.observe(art);
+        }
+        return () => {
+          clearTimeout(t); window.removeEventListener('load', arm);
+          art?.removeEventListener('mouseenter', over); art?.removeEventListener('mouseleave', out);
+          art?.removeEventListener('focusin', over);    art?.removeEventListener('focusout', out);
+          document.removeEventListener('visibilitychange', sync);
+          io?.disconnect();
+        };
+      }, []);
+      return { armed, paused };
     };
 
-    const HeroPh = ({ k, cls, tag, eager }) => {
-      const p = HERO_PHOTOS[k];
+    const HeroPh = ({ k, cls, eager, armed, paused }) => {
+      const slides = HERO_PHOTOS[k];
+      const [idx, setIdx] = useState(0);
       const [loaded, setLoaded] = React.useState(false);
       const imgRef = React.useRef(null);
+      const secondReady = React.useRef(false);
       React.useEffect(() => {
         if (imgRef.current?.complete && imgRef.current.naturalWidth) setLoaded(true);
       }, []);
+      React.useEffect(() => {
+        if (!armed || paused) return;
+        let iv;
+        const flip = () => { if (secondReady.current) setIdx(i => 1 - i); };
+        const t = setTimeout(() => { flip(); iv = setInterval(flip, HERO_FLIP_MS); }, HERO_FLIP_DELAY[k]);
+        return () => { clearTimeout(t); clearInterval(iv); };
+      }, [armed, paused, k]);
       return (
         <figure className={`cp-ph ${cls}${loaded ? ' is-loaded' : ''}`}>
-          <picture>
-            <source srcSet={`${p.base}-640.avif ${p.w2}w, ${p.base}.avif ${p.w}w`} sizes={p.sizes} type="image/avif" />
-            <img ref={imgRef} onLoad={() => setLoaded(true)} src={`${p.base}.jpg`} srcSet={`${p.base}-640.jpg ${p.w2}w, ${p.base}.jpg ${p.w}w`} sizes={p.sizes}
-              width={p.w} height={p.h} alt={p.alt}
-              decoding="async" {...(eager ? { fetchpriority: "high", loading: "eager" } : { loading: "lazy" })} />
-          </picture>
-          {tag && <figcaption className="cp-tag">{tag}</figcaption>}
+          {slides.map((p, i) => (i === 0 || armed) && (
+            <picture key={p.base} className={`cp-slide${i === idx ? ' is-active' : ''}`}>
+              <source srcSet={`${p.base}-640.avif ${p.w2}w, ${p.base}.avif ${p.w}w`} sizes={p.sizes} type="image/avif" />
+              <img ref={i === 0 ? imgRef : null} onLoad={i === 0 ? () => setLoaded(true) : () => { secondReady.current = true; }}
+                src={`${p.base}.jpg`} srcSet={`${p.base}-640.jpg ${p.w2}w, ${p.base}.jpg ${p.w}w`} sizes={p.sizes}
+                width={p.w} height={p.h} alt={p.alt} style={p.pos ? { objectPosition: p.pos } : undefined}
+                decoding="async" {...(i === 0 && eager ? { fetchpriority: "high", loading: "eager" } : { loading: "lazy" })} />
+            </picture>
+          ))}
+          <figcaption className="cp-tag" key={slides[idx].tag}>{slides[idx].tag}</figcaption>
         </figure>
       );
     };
 
     const Hero = () => {
+      const carousel = useHeroCarousel();
       React.useEffect(() => {
         const img = document.querySelector('.cp-ph--main img');
         if (!img) return;
@@ -730,11 +793,11 @@
             </ul>
           </div>
           <div className="cp-hero-art">
-            <div className="cp-hero-label"><span aria-hidden="true"></span>Trabajos reales · Producidos por GRAFIK</div>
-            <HeroPh k="main"    cls="cp-ph--main"   tag="Tyvek full color" eager />
-            <HeroPh k="figura"  cls="cp-ph--poster" tag="Coroplast" />
-            <HeroPh k="boletos" cls="cp-ph--brazal" tag="Holográfico" />
-            <HeroPh k="zonas"   cls="cp-ph--fan"    tag="Por zonas" />
+            <div className="cp-hero-label"><span aria-hidden="true"></span>Trabajos e ideas · GRAFIK</div>
+            <HeroPh k="main"    cls="cp-ph--main"   eager {...carousel} />
+            <HeroPh k="figura"  cls="cp-ph--poster" {...carousel} />
+            <HeroPh k="boletos" cls="cp-ph--brazal" {...carousel} />
+            <HeroPh k="zonas"   cls="cp-ph--fan"    {...carousel} />
           </div>
         </div>
       </section>
