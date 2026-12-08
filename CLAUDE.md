@@ -49,7 +49,7 @@ Cuidados al tocar esta sección:
 
 ## Catálogo
 
-11 servicios: Lonas · Flyers · Pósters · Boletos · Pendones · Brazaletes · Artículos Promocionales · Stickers · Tarjetas de presentación · Caballetes · Figuras en coroplast.
+12 servicios: Lonas · Flyers · Pósters · Boletos · Pendones · Brazaletes · Artículos Promocionales · Stickers · Tarjetas de presentación · Caballetes · Figuras en coroplast · Impresión 3D.
 Los chips del formulario son los mismos (más "Volantes" como alias de Flyers).
 
 Cada servicio vive en **cuatro** lugares que hay que mantener sincronizados: la tarjeta en el componente `Productos`, la `Offer` del `hasOfferCatalog`, el `<li>` del `.ssr-fallback` y los archivos `llms.txt` / `llms-full.txt`.
@@ -76,7 +76,7 @@ Cada servicio vive en **cuatro** lugares que hay que mantener sincronizados: la 
 - **Host canónico = `https://www.grafik.mx`.** Toda URL absoluta (canonical, hreflang, `og:*`, `@id`/`url` del JSON-LD, `sitemap.xml`, `robots.txt`, `llms*.txt`) usa `www`. El texto de marca visible "grafik.mx" (footer, mockup del Estudio) NO es una URL: no se toca. Verificación: `grep -c 'https://grafik\.mx'` debe dar 0 en esos archivos.
 - **`sitemap.xml` = una sola URL (`/`) + extensión de imágenes** (`image:image` con las fotos de Trabajos y su caption, generadas desde el `ImageGallery`). No añadir entradas `#fragmento`: Google las ignora. Al añadir/quitar una foto de Trabajos, regenerar también este bloque.
 - **El `.ssr-fallback` es lo que ven los crawlers de IA** (no ejecutan JS). Debe llevar: definición de entidad ("GRAFIK es una imprenta…"), tabla de variantes por producto, pasos del Estudio, lista de acabados, zona de servicio y horario, y fecha visible. Cualquier texto nuevo de la landing se refleja ahí.
-- **FAQs: 8** (React, `FAQPage` y SSR). Productos: **11** (React, `Offer` con `provider`, SSR, `llms*.txt`).
+- **FAQs: 8** (React, `FAQPage` y SSR). Productos: **12** (React, `Offer` con `provider`, SSR, `llms*.txt`).
 - `og-image.png` (1200×630, <200 KB) se versiona con `?v=N` en `og:image`/`twitter:image` para invalidar cachés sociales. `404.html` es la página 404 de marca (`noindex`).
 - Datos que NO se pueden inventar y siguen pendientes del dueño: `sameAs` (redes, Google Business Profile), dirección física, fundador, reseñas verificables. No añadir `aggregateRating`, `priceRange` ni dirección sin fuente.
 
@@ -104,6 +104,7 @@ esta lista, no sólo el punto que motivó el cambio:
 - **Íconos decorativos**: todo `<svg>` que no use el helper `Ico` (aplica `aria-hidden="true"`
   por defecto) necesita `aria-hidden="true"` a mano si es puramente decorativo y hay texto
   adyacente que ya lo nombra (p. ej. el wordmark "GRAFIK" junto al logo del nav y del splash).
+- **Fecha de actualización única**: `dateModified` (JSON-LD), los dos `<time>` de `index.html` (SSR y footer), el `lastmod` de `/` en `sitemap.xml` y las 3 fechas de `llms*.txt` deben ser la misma. `tests/unit/freshness-dates.test.js` lo exige.
 - **`llms.txt` / `llms-full.txt`**: además de los "4 lugares" del catálogo (arriba), actualizar
   la fecha ("Última actualización" / "Last-Updated") en AMBOS archivos cuando cambie el
   contenido que describen — hay 4 ocurrencias de la fecha entre los dos archivos, no una.

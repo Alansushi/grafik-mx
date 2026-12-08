@@ -7,7 +7,7 @@ Datos de la entidad:
 - Sitio: https://www.grafik.mx/
 - Ubicación y zona de servicio: Ciudad de México y área metropolitana; entrega a domicilio o recogida del pedido
 - Contacto: WhatsApp https://wa.me/525539014600 · Teléfono +52 55 3901 4600
-- Última actualización: 2026-12-07
+- Última actualización: 2026-12-08
 - Documento extendido: https://www.grafik.mx/llms-full.txt
 
 ## Servicios
