@@ -112,6 +112,15 @@ describe('/coroplast/ — enlazado, sitemap y medición', () => {
     expect(HTML.indexOf('cp-hero-text')).toBeLessThan(HTML.indexOf('class="cp-hero-img"'));
   });
 
+  it('la sección de 2 fotos usa cuadrícula ancha y el hero anima su foto respetando prefers-reduced-motion', () => {
+    const comida = HTML.slice(HTML.indexOf('<section id="coroplast-comida"'));
+    expect(comida.slice(0, comida.indexOf('</section>'))).toContain('class="cp-grid cp-grid--duo"');
+    const css = leer('coroplast/coroplast.css');
+    expect(css).toContain('@keyframes cp-float');
+    expect(css).toContain('@keyframes cp-glow');
+    expect(css).toMatch(/prefers-reduced-motion:reduce\)\{[^}]*\.cp-hero-img \.cp-fig[^}]*animation:none/);
+  });
+
   it('el sitemap incluye /coroplast/ y las 13 imágenes', () => {
     const sm = leer('sitemap.xml');
     expect(sm).toContain('<loc>https://www.grafik.mx/coroplast/</loc>');

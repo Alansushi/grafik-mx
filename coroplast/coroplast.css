@@ -98,3 +98,16 @@ p{margin:0 0 14px}
 @keyframes wa-pop{from{opacity:0;transform:translateY(10px) scale(.85)}to{opacity:1;transform:none}}
 @media(max-width:700px){.floating-wa{min-height:56px;padding:0 22px 0 18px;font-size:15.5px;gap:10px}.floating-wa svg{width:26px;height:26px}.floating-wa-wrap{bottom:calc(14px + env(safe-area-inset-bottom,0px));right:14px}}
 @media(prefers-reduced-motion:reduce){.wa-bubble,.floating-wa::before{animation:none}}
+
+/* Sección con 2 fotos: 2 columnas anchas; alto uniforme = proporción de la foto más cuadrada */
+.cp-grid--duo{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cp-grid--duo .cp-fig a{aspect-ratio:788/720}
+@media(max-width:560px){.cp-grid--duo{grid-template-columns:1fr}}
+
+/* Hero: la foto resalta con entrada, flotación suave y halo rojo (sin animar opacity: no retrasa el LCP) */
+.cp-hero-img .cp-fig{position:relative;animation:cp-in .9s cubic-bezier(.2,.8,.2,1) both,cp-float 6s ease-in-out .9s infinite}
+.cp-hero-img .cp-fig::after{content:"";position:absolute;inset:-2px;border:2px solid var(--rojo);box-shadow:0 0 30px rgba(208,43,52,.6),inset 0 0 18px rgba(208,43,52,.25);opacity:0;pointer-events:none;animation:cp-glow 3.2s ease-in-out 1s infinite}
+@keyframes cp-in{from{translate:36px 0;scale:.95}to{translate:0 0;scale:1}}
+@keyframes cp-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes cp-glow{0%,100%{opacity:0}50%{opacity:.9}}
+@media(prefers-reduced-motion:reduce){.cp-hero-img .cp-fig,.cp-hero-img .cp-fig::after{animation:none}.cp-hero-img .cp-fig::after{display:none}}
