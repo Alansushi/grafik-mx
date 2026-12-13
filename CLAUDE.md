@@ -174,7 +174,7 @@ Mide cuántas sesiones terminan en un clic para cotizar. Dos fuentes: **Vercel W
   y Global Privacy Control.
 - **Excluir tus pruebas**: abre `/?notrack` en cada navegador que uses para revisar el sitio
   (`/?notrack=0` lo revierte). `/?debug` imprime los eventos en consola.
-- **Intención = cualquier clic que abre WhatsApp** (migración `20261213182400`): además de `cta_click`,
+- **Intención = cualquier clic que abre WhatsApp** (migración `20261213183432`): además de `cta_click`,
   `v_sessions` y `v_cta_performance` cuentan `direct_whatsapp_click` (`wa-directo`),
   `catalog_help_click` y `catalog_whatsapp_click`. Un evento nuevo que abra WhatsApp debe sumarse ahí;
   lo cubre `supabase/tests/wa_intent_views.sql`.
