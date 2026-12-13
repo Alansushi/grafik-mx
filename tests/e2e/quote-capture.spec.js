@@ -16,12 +16,17 @@ test('Los accesos directos muestran seis hex y registran el folio completo corre
   const messageBefore = new URL(await link.getAttribute('href')).searchParams.get('text');
   expect(messageBefore).toMatch(/Ref\. GW-[0-9A-F]{6}\)$/);
   expect(messageBefore).not.toMatch(/GW-[0-9A-F]{32}/);
-  await link.evaluate((el) => el.addEventListener('click', (event) => event.preventDefault()));
+  // La referencia se regenera cuando React vuelve a pintar el hero: lo que importa es
+  // que la registrada sea la del enlace que se abre, así que se lee al hacer clic.
+  await link.evaluate((el) => el.addEventListener('click', (event) => {
+    event.preventDefault();
+    window.__enviado = new URL(el.href).searchParams.get('text');
+  }));
   await link.click();
   await expect.poll(() => events.find((event) => event.name === 'cta_click' && event.props.cta_id === 'hero')).toBeTruthy();
   const click = events.find((event) => event.name === 'cta_click' && event.props.cta_id === 'hero');
   expect(click.props.folio).toMatch(/^GW-[0-9A-F]{32}$/);
-  expect(messageBefore).toContain(`GW-${click.props.folio.slice(3, 9)}`);
+  expect(await page.evaluate(() => window.__enviado)).toContain(`(Ref. ${click.props.folio.slice(0, 9)})`);
   await link.evaluate((el) => { el.href = 'https://wa.me/525539014600?text=Hola%20GRAFIK%2C%20quiero%20cotizar.%20(Ref.%20GW-ABC123)'; });
   await page.waitForTimeout(850);
   await link.click();

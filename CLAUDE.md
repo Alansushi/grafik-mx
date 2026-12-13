@@ -153,7 +153,7 @@ Mide cuántas sesiones terminan en un clic para cotizar. Dos fuentes: **Vercel W
   `studio_logo_rejected`, `studio_error{where,code}` y `studio_fallback{where}`. Se emiten con
   `track`/`trackOnce` (`estudio/ui/track.js`, no-op si `analytics.js` no está) y los valores cerrados
   salen de `estudio/lib/track-props.js` (PURA), que el servidor **también importa**: una sola fuente
-  de verdad. `/estudio/pedido/` NO se mide (lo abre el dueño y lleva un token en la URL).
+  de verdad. `/estudio/pedido/` no tiene embudo ni entra en las vistas del estudio: carga `analytics.js`, así que sólo registra la visita y los clics a WhatsApp (sin la query, donde viaja el token).
 - **Añadir un evento del estudio**: (1) emitirlo con `track`/`trackOnce`, (2) declararlo en `EVENTS`
   (`api/_lib/events.js`), (3) si lleva un valor cerrado, definirlo en `track-props.js`. Un test cruza
   los `track(...)` y los `where:` del código del estudio con el servidor; lo que no cuadre se
@@ -174,6 +174,10 @@ Mide cuántas sesiones terminan en un clic para cotizar. Dos fuentes: **Vercel W
   y Global Privacy Control.
 - **Excluir tus pruebas**: abre `/?notrack` en cada navegador que uses para revisar el sitio
   (`/?notrack=0` lo revierte). `/?debug` imprime los eventos en consola.
+- **Intención = cualquier clic que abre WhatsApp** (migración `20261213182400`): además de `cta_click`,
+  `v_sessions` y `v_cta_performance` cuentan `direct_whatsapp_click` (`wa-directo`),
+  `catalog_help_click` y `catalog_whatsapp_click`. Un evento nuevo que abra WhatsApp debe sumarse ahí;
+  lo cubre `supabase/tests/wa_intent_views.sql`.
 - **Reportes**: vistas `v_intent_daily`, `v_cta_performance`, `v_source_intent`, `v_sessions`,
   `v_form_funnel`, `v_section_reach` y `v_cta_exposure`
   (`security_invoker`, sólo lectura para admin). Consultas listas en `docs/analytics/queries.sql`.
