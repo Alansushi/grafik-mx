@@ -37,6 +37,8 @@ export const CTA_KINDS = ['whatsapp', 'tel', 'form'];
  */
 export const SECTIONS = [
   'catalogos', 'crear', 'trabajos', 'estudio', 'proceso', 'servicios', 'acabados', 'faqs', 'contacto', 'cta-final', 'footer',
+  // Lector de /catalogos/<catálogo>/ y tarjeta de acceso de /estudio/.
+  'lector', 'es-access',
   // /coroplast/
   'coroplast-cafeterias', 'coroplast-heladerias', 'coroplast-bebidas', 'coroplast-comida', 'coroplast-faq', 'coroplast-final',
 ];

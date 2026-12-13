@@ -315,7 +315,19 @@ describe('events.js — sincronía de la Fase 2 con index.html', () => {
     const marcadas = [...REACT.matchAll(/data-section="([a-z-]+)"/g)].map((m) => m[1]);
     const todas = [...ids, ...marcadas];
     expect(new Set(todas).size).toBe(todas.length);
-    expect([...todas].sort()).toEqual(SECTIONS.filter((id) => !id.startsWith('coroplast-')).sort());
+    // `lector` y `es-access` viven en otras páginas: los cubre la prueba 29b.
+    const propias = SECTIONS.filter((id) => !id.startsWith('coroplast-') && id !== 'lector' && id !== 'es-access');
+    expect([...todas].sort()).toEqual(propias.sort());
+  });
+
+  it.each([
+    ['lector', 'catalogos/navidad-2026/index.html'],
+    ['lector', 'catalogos/agendas-2027/index.html'],
+    ['es-access', 'estudio/index.html'],
+  ])('29b. la sección %s de %s existe y el servidor no la descarta', (section, ruta) => {
+    expect(readFileSync(`${RAIZ}${ruta}`, 'utf8')).toMatch(new RegExp(`<section[^>]*\\bid="${section}"`));
+    const r = validateBatch(batch([{ name: 'section_view', path: '/', props: { section } }]));
+    expect(r.rows).toHaveLength(1);
   });
 
   it('30. los hooks de las interacciones secundarias siguen presentes en el marcado', () => {
