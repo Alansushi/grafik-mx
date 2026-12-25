@@ -1523,13 +1523,13 @@
   }
   .cp-promo.is-hidden { opacity: 1; visibility: visible; pointer-events: auto; }
   .cp-promo-body { padding: 0 0 0 7%; max-width: 62%; }
-  .cp-promo-kicker { font-size: 9px; letter-spacing: 0.1em; gap: 6px; margin-bottom: 10px; }
+  .cp-promo-kicker { font-size: 9px; letter-spacing: 0.1em; gap: 6px; margin-bottom: 10px; white-space: nowrap; }
   .cp-promo-kicker svg { width: 16px; height: 16px; }
   .cp-promo-title { font-size: clamp(36px, 11vw, 48px); }
-  .cp-promo-msg { margin-top: 10px; font-size: 13px; line-height: 1.4; }
+  .cp-promo-msg { margin-top: 10px; max-width: 24ch; font-size: 13px; line-height: 1.4; }
   .cp-promo-sign { font-size: 9.5px; }
   .cp-promo-skip { display: none; }
-  .cp-promo-tree { height: 50%; right: 2%; }
+  .cp-promo-tree { height: 58%; right: 2%; }
   .cp-promo-baubles { width: 36%; right: 1%; }
   .cp-trust-grid { grid-template-columns: 1fr; }
   .cp-intent-grid { grid-template-columns: 1fr; }
