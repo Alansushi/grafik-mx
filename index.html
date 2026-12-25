@@ -672,6 +672,27 @@
     // Primer cambio de cada lugar tras armar el collage; el escalonado (1.8 s) hace que siempre se mueva algo.
     const HERO_FLIP_DELAY = { main: 3500, figura: 5300, boletos: 7100, zonas: 8900 };
 
+    /* Promocional de temporada: tarjeta propia (sin foto) que se ve primero en el hero y luego deja ver los
+       trabajos. En escritorio cubre el collage unos segundos y se funde; en móvil es la 1.ª tarjeta del carrusel.
+       Mientras se ve, el collage no rota. Se apaga sola al llegar a `hasta`. */
+    const HERO_PROMO = { hasta: Date.parse('2027-01-07T00:00:00-06:00'), ms: 7000 };
+    const heroPromoActivo = () => Date.now() < HERO_PROMO.hasta;
+
+    const HeroPromo = ({ visible, onSkip }) => (
+      <aside className={`cp-promo${visible ? '' : ' is-hidden'}`} aria-label="Felices Fiestas 2026, de parte del equipo GRAFIK">
+        <svg className="cp-promo-mark" aria-hidden="true"><use href="/defs.svg#mark"/></svg>
+        <div className="cp-promo-body">
+          <p className="cp-promo-kicker"><span aria-hidden="true"></span>GRAFIK · Imprenta + Publicidad</p>
+          <p className="cp-promo-title">Felices<br/>Fiestas<br/><em>2026</em></p>
+          <p className="cp-promo-msg">Te deseamos unas fiestas llenas de buenos momentos y un gran inicio de año.</p>
+          <p className="cp-promo-sign">— Equipo GRAFIK</p>
+          <button type="button" className="cp-promo-skip" onClick={onSkip} tabIndex={visible ? 0 : -1}>
+            Ver trabajos <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      </aside>
+    );
+
     /* Arma la rotación tras `load` (+1.5 s) y la pausa con hover/foco, pestaña oculta o hero fuera de pantalla.
        Con prefers-reduced-motion el collage queda estático (no se arma). */
     const useHeroCarousel = () => {
@@ -739,6 +760,14 @@
 
     const Hero = () => {
       const carousel = useHeroCarousel();
+      const [promoOn] = useState(heroPromoActivo);
+      const [promoVisible, setPromoVisible] = useState(promoOn);
+      React.useEffect(() => {
+        if (!promoVisible) return;
+        const t = setTimeout(() => setPromoVisible(false), HERO_PROMO.ms);
+        return () => clearTimeout(t);
+      }, [promoVisible]);
+      const fotos = { armed: carousel.armed, paused: carousel.paused || promoVisible };
       React.useEffect(() => {
         const img = document.querySelector('.cp-ph--main img');
         if (!img) return;
@@ -795,10 +824,11 @@
           </div>
           <div className="cp-hero-art">
             <div className="cp-hero-label"><span aria-hidden="true"></span>Trabajos e ideas · GRAFIK</div>
-            <HeroPh k="main"    cls="cp-ph--main"   eager {...carousel} />
-            <HeroPh k="figura"  cls="cp-ph--poster" {...carousel} />
-            <HeroPh k="boletos" cls="cp-ph--brazal" {...carousel} />
-            <HeroPh k="zonas"   cls="cp-ph--fan"    {...carousel} />
+            {promoOn && <HeroPromo visible={promoVisible} onSkip={() => setPromoVisible(false)} />}
+            <HeroPh k="main"    cls="cp-ph--main"   eager {...fotos} />
+            <HeroPh k="figura"  cls="cp-ph--poster" {...fotos} />
+            <HeroPh k="boletos" cls="cp-ph--brazal" {...fotos} />
+            <HeroPh k="zonas"   cls="cp-ph--fan"    {...fotos} />
           </div>
         </div>
       </section>

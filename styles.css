@@ -1116,6 +1116,61 @@
   50%      { transform: translateY(-7px) rotate(var(--r)); }
 }
 
+/* ---- Promocional de temporada (Felices Fiestas) ----
+   Escritorio: cubre el collage y se funde para dejar ver los trabajos. Móvil: 1.ª tarjeta del carrusel. */
+.cp-promo {
+  position: absolute; inset: 0; z-index: 8;
+  display: flex; align-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 82% 28%, rgba(208,43,52,0.34), transparent 46%),
+    radial-gradient(circle at 12% 92%, rgba(208,43,52,0.16), transparent 40%),
+    var(--carbon);
+  border: 1px solid rgba(240,240,238,0.14);
+  box-shadow: 0 28px 60px -18px rgba(0,0,0,0.75);
+  transition: opacity .9s ease, visibility 0s linear 0s;
+}
+.cp-promo::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .55;
+  background-image:
+    radial-gradient(circle, var(--rojo) 0 3px, transparent 3.5px),
+    radial-gradient(circle, var(--blanco) 0 2px, transparent 2.5px),
+    radial-gradient(circle, var(--plata) 0 1.5px, transparent 2px);
+  background-size: 140px 120px, 96px 110px, 70px 84px;
+  background-position: 18px 26px, 60px 8px, 30px 50px;
+  -webkit-mask-image: linear-gradient(115deg, transparent 38%, #000 78%);
+          mask-image: linear-gradient(115deg, transparent 38%, #000 78%);
+}
+.cp-promo-mark {
+  position: absolute; right: -9%; top: 50%; width: 62%; aspect-ratio: 1; height: auto;
+  transform: translateY(-50%); opacity: .9;
+}
+.cp-promo-body { position: relative; z-index: 1; padding: 0 9%; max-width: 64%; }
+.cp-promo-kicker {
+  display: flex; align-items: center; gap: 9px; margin: 0 0 18px;
+  font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--rojo-txt);
+}
+.cp-promo-kicker span { width: 7px; height: 7px; border-radius: 50%; background: var(--rojo); }
+.cp-promo-title {
+  margin: 0; font-family: var(--serif); font-weight: 900; text-transform: uppercase;
+  font-size: clamp(52px, 6.4vw, 84px); line-height: .86; letter-spacing: 0.01em; color: var(--blanco);
+}
+.cp-promo-title em { font-style: normal; color: var(--rojo); }
+.cp-promo-msg { margin: 20px 0 0; max-width: 32ch; font-size: 16px; line-height: 1.5; color: var(--ink-70); }
+.cp-promo-sign {
+  margin: 12px 0 0; font-family: var(--mono); font-size: 11px; font-weight: 600;
+  letter-spacing: 0.16em; text-transform: uppercase; color: var(--plata);
+}
+.cp-promo-skip {
+  margin-top: 26px; padding: 10px 16px; cursor: pointer;
+  font: 600 13px/1 var(--sans); letter-spacing: 0.04em; color: var(--blanco);
+  background: transparent; border: 1px solid rgba(240,240,238,0.4);
+  transition: background .2s ease, border-color .2s ease;
+}
+.cp-promo-skip:hover, .cp-promo-skip:focus-visible { background: rgba(240,240,238,0.08); border-color: var(--blanco); }
+.cp-promo.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .9s ease, visibility 0s linear .9s; }
+
 /* ---- Marca (lockup del hero) ---- */
 .cp-brand { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; color: var(--blanco); }
 .cp-brand svg { flex-shrink: 0; width: 56px; height: 56px; }
@@ -1459,6 +1514,18 @@
   .cp-ph--brazal { order: 2; flex-basis: 76%; aspect-ratio: 4 / 3; }
   .cp-ph--fan    { order: 3; flex-basis: 56%; aspect-ratio: 3 / 4; }
   .cp-hero-label { left: var(--gut); top: 6px; font-size: 9.5px; letter-spacing: 0.1em; white-space: nowrap; }
+  .cp-promo {
+    position: relative; inset: auto; order: -1; flex: 0 0 88%; aspect-ratio: 4 / 3;
+    scroll-snap-align: center;
+  }
+  .cp-promo.is-hidden { opacity: 1; visibility: visible; pointer-events: auto; }
+  .cp-promo-body { padding: 0 7%; max-width: 74%; }
+  .cp-promo-kicker { font-size: 9.5px; letter-spacing: 0.12em; margin-bottom: 12px; }
+  .cp-promo-title { font-size: clamp(36px, 11vw, 50px); }
+  .cp-promo-msg { margin-top: 12px; font-size: 13.5px; line-height: 1.4; }
+  .cp-promo-sign { font-size: 9.5px; }
+  .cp-promo-skip { display: none; }
+  .cp-promo-mark { right: -26%; width: 66%; opacity: .45; }
   .cp-trust-grid { grid-template-columns: 1fr; }
   .cp-intent-grid { grid-template-columns: 1fr; }
   .cp-intent { aspect-ratio: 16 / 11; }
@@ -1485,6 +1552,7 @@
 @media (prefers-reduced-motion: reduce) {
   .cp-ph { animation: none; }
   .cp-slide { transition: none; }
+  .cp-promo, .cp-promo.is-hidden { transition: none; }
   .cp-intent-img, .cp-case img, .cp-prod-media img, .cp-fin img { transition: none; }
   .cp-intent:hover .cp-intent-img, .cp-case:hover img, .cp-prod:hover .cp-prod-media img { transform: none; }
   .cp-fin:hover img { transform: scale(var(--z, 1)); }
