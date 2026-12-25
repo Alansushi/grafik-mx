@@ -1525,7 +1525,7 @@
   .cp-promo-msg { margin-top: 12px; font-size: 13.5px; line-height: 1.4; }
   .cp-promo-sign { font-size: 9.5px; }
   .cp-promo-skip { display: none; }
-  .cp-promo-mark { right: -18%; width: 72%; }
+  .cp-promo-mark { right: -26%; width: 66%; opacity: .45; }
   .cp-trust-grid { grid-template-columns: 1fr; }
   .cp-intent-grid { grid-template-columns: 1fr; }
   .cp-intent { aspect-ratio: 16 / 11; }
